@@ -1,0 +1,3519 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Batch Image Studio Pro</title>
+<meta name="theme-color" content="#F4F4F2">
+<meta name="description" content="Batch Image Studio Pro — 100% offline client-side photographic batch image studio.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230F62FE'/%3E%3Crect x='14' y='14' width='36' height='36' rx='6' fill='none' stroke='white' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='8' fill='white'/%3E%3C/svg%3E">
+<style>
+/* ==========================================================================
+   OPTICAL LIGHT-TABLE & DARKROOM DESIGN TOKENS
+   ========================================================================== */
+:root {
+  --font-sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Light Table Theme */
+  --bg-ground: #F4F4F2;
+  --surface-panel: #FFFFFF;
+  --surface-recessed: #F0F1F3;
+  --surface-hover: #E6E8EC;
+  --border-hairline: #DCDEE3;
+  --border-strong: #C2C6CF;
+
+  --ink-primary: #16171A;
+  --ink-secondary: #5C6068;
+  --ink-muted: #7C818C;
+
+  --accent: #0F62FE;
+  --accent-hover: #0353E9;
+  --accent-soft: rgba(15, 98, 254, 0.10);
+  --accent-border: rgba(15, 98, 254, 0.35);
+  --on-accent: #FFFFFF;
+
+  --savings: #137333;
+  --savings-bg: rgba(19, 115, 51, 0.10);
+  --warn: #B06000;
+  --warn-bg: rgba(176, 96, 0, 0.12);
+  --danger: #C9372C;
+  --danger-bg: rgba(201, 55, 44, 0.10);
+
+  /* Color-Calibrated Neutral Darkroom Stage (Shared) */
+  --stage-bg: #141518;
+  --checker-a: #1E2025;
+  --checker-b: #17191D;
+
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-pill: 999px;
+  --topbar-h: 52px;
+  --rail-w: 268px;
+  --inspector-w: 340px;
+}
+
+[data-theme="dark"] {
+  --bg-ground: #111214;
+  --surface-panel: #181A1E;
+  --surface-recessed: #22252B;
+  --surface-hover: #2A2E36;
+  --border-hairline: #2D313A;
+  --border-strong: #414754;
+
+  --ink-primary: #ECEEF2;
+  --ink-secondary: #98A0AD;
+  --ink-muted: #737B8A;
+
+  --accent: #5C9DFF;
+  --accent-hover: #7BB0FF;
+  --accent-soft: rgba(92, 157, 255, 0.15);
+  --accent-border: rgba(92, 157, 255, 0.40);
+  --on-accent: #0B1220;
+
+  --savings: #7CD494;
+  --savings-bg: rgba(124, 212, 148, 0.14);
+  --warn: #F7C96E;
+  --warn-bg: rgba(247, 201, 110, 0.14);
+  --danger: #F28B82;
+  --danger-bg: rgba(242, 139, 130, 0.14);
+}
+
+/* ==========================================================================
+   BASE & ACCESSIBILITY
+   ========================================================================== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; width: 100%; }
+body {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.45;
+  background: var(--bg-ground);
+  color: var(--ink-primary);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+button, input, select { font: inherit; color: inherit; }
+button { border: 0; background: none; cursor: pointer; }
+button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.tabular { font-variant-numeric: tabular-nums; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); border: 0; white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 99px; }
+
+/* ==========================================================================
+   APP SHELL & TOP UTILITY BAR (52px)
+   ========================================================================== */
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  width: 100%;
+  overflow: hidden;
+}
+
+.topbar {
+  height: var(--topbar-h);
+  flex: 0 0 var(--topbar-h);
+  background: var(--surface-panel);
+  border-bottom: 1px solid var(--border-hairline);
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  position: relative;
+  z-index: 40;
+}
+
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.brand-mark {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: var(--accent);
+  color: var(--on-accent);
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+}
+.brand-mark svg { width: 17px; height: 17px; }
+
+.brand-title {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.offline-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: var(--radius-pill);
+  background: var(--savings-bg);
+  color: var(--savings);
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.offline-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.export-status-inline {
+  font-size: 12px;
+  color: var(--ink-secondary);
+  margin-left: 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: none;
+}
+.export-status-inline.show { display: inline-block; }
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+/* Linear 3px Export Progress Bar */
+.export-progress-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 3px;
+  background: transparent;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+.export-progress-track.show { opacity: 1; }
+.export-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--accent);
+  transition: width 0.14s linear;
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, opacity 0.14s ease;
+}
+.btn svg { width: 15px; height: 15px; flex: 0 0 auto; }
+.btn:disabled { opacity: 0.42; cursor: not-allowed; }
+
+.btn-primary {
+  background: var(--accent);
+  color: var(--on-accent);
+  padding: 0 14px;
+}
+.btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+
+.btn-size-pill {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.22);
+  color: inherit;
+}
+[data-theme="dark"] .btn-primary .btn-size-pill {
+  background: rgba(11, 18, 32, 0.22);
+}
+
+.btn-secondary {
+  background: var(--surface-recessed);
+  border: 1px solid var(--border-hairline);
+  color: var(--ink-primary);
+}
+.btn-secondary:hover:not(:disabled) {
+  background: var(--surface-hover);
+  border-color: var(--border-strong);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--ink-secondary);
+  padding: 0 8px;
+}
+.btn-ghost:hover:not(:disabled) {
+  background: var(--surface-recessed);
+  color: var(--ink-primary);
+}
+.btn-ghost.danger { color: var(--danger); }
+.btn-ghost.danger:hover:not(:disabled) { background: var(--danger-bg); }
+
+.btn-sm { height: 28px; padding: 0 9px; font-size: 12px; }
+
+.icon-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  display: grid;
+  place-items: center;
+  color: var(--ink-secondary);
+  background: var(--surface-recessed);
+  border: 1px solid var(--border-hairline);
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+.icon-btn:hover:not(:disabled) {
+  background: var(--surface-hover);
+  color: var(--ink-primary);
+  border-color: var(--border-strong);
+}
+.icon-btn svg { width: 16px; height: 16px; }
+
+/* ==========================================================================
+   ZERO-STATE HERO DROPZONE
+   ========================================================================== */
+.hero-stage {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  overflow-y: auto;
+}
+.hero-stage.hidden { display: none; }
+
+.hero-dropzone {
+  width: min(520px, 100%);
+  background: var(--surface-panel);
+  border: 1.5px dashed var(--border-strong);
+  border-radius: 16px;
+  padding: 44px 28px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+.hero-dropzone:hover, .hero-dropzone.drag-over {
+  border-color: var(--accent);
+  background: var(--surface-panel);
+}
+
+.hero-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  display: grid;
+  place-items: center;
+  margin-bottom: 2px;
+}
+.hero-icon svg { width: 26px; height: 26px; }
+
+.hero-title {
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.hero-sub {
+  font-size: 13px;
+  color: var(--ink-secondary);
+  max-width: 380px;
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+.hero-actions .btn { height: 36px; padding: 0 16px; }
+
+.hero-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+.format-tags {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.format-tag {
+  padding: 2px 8px;
+  border-radius: var(--radius-xs);
+  background: var(--surface-recessed);
+  border: 1px solid var(--border-hairline);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+.paste-hint {
+  font-size: 12px;
+  color: var(--ink-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.kbd {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--surface-recessed);
+  border: 1px solid var(--border-hairline);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+/* ==========================================================================
+   3-ZONE STUDIO WORKBENCH
+   ========================================================================== */
+.workbench {
+  flex: 1 1 auto;
+  height: calc(100dvh - var(--topbar-h));
+  min-height: 0;
+  display: grid;
+  grid-template-columns: var(--rail-w) minmax(0, 1fr) var(--inspector-w);
+  overflow: hidden;
+}
+.workbench.hidden { display: none; }
+
+/* --- LEFT RAIL: QUEUE PANEL (268px) --- */
+.queue-rail {
+  background: var(--surface-panel);
+  border-right: 1px solid var(--border-hairline);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.rail-header {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-hairline);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+.rail-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.rail-title { font-size: 13px; font-weight: 600; }
+.count-badge {
+  min-width: 20px;
+  height: 19px;
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-recessed);
+  border: 1px solid var(--border-hairline);
+  color: var(--ink-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.rail-actions { display: flex; align-items: center; gap: 4px; }
+
+.queue-list {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.queue-item {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 24px;
+  gap: 8px;
+  align-items: center;
+  padding: 6px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background: var(--surface-recessed);
+  cursor: pointer;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+.queue-item:hover { background: var(--surface-hover); }
+.queue-item.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.queue-thumb-wrap {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--stage-bg);
+  border: 1px solid var(--border-hairline);
+}
+.queue-thumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.queue-edit-pip {
+  position: absolute;
+  bottom: 2px;
+  right: 2px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 1.5px solid var(--surface-panel);
+  display: none;
+}
+.queue-item.has-edit .queue-edit-pip { display: block; }
+
+.queue-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.queue-name-row {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.queue-name-input {
+  width: 100%;
+  min-width: 0;
+  height: 24px;
+  padding: 0 5px;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+.queue-name-input:hover:not(:disabled) {
+  background: var(--surface-panel);
+  border-color: var(--border-hairline);
+}
+.queue-name-input:focus {
+  background: var(--surface-panel);
+  border-color: var(--accent);
+  outline: none;
+}
+.queue-name-input:disabled {
+  color: var(--ink-secondary);
+  cursor: default;
+}
+.queue-ext {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--ink-muted);
+  flex: 0 0 auto;
+}
+.queue-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--ink-secondary);
+  padding-left: 5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.queue-size-meta { color: var(--ink-muted); }
+
+.queue-remove {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  color: var(--ink-muted);
+  opacity: 0.65;
+  transition: background-color 0.12s ease, color 0.12s ease, opacity 0.12s ease;
+}
+.queue-item:hover .queue-remove, .queue-remove:focus-visible { opacity: 1; }
+.queue-remove:hover { background: var(--danger-bg); color: var(--danger); }
+.queue-remove svg { width: 14px; height: 14px; }
+
+/* --- CENTER STAGE: INTERACTIVE CANVAS & SPLIT COMPARE --- */
+.center-stage {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--stage-bg);
+}
+
+.stage-toolbar {
+  background: var(--surface-panel);
+  border-bottom: 1px solid var(--border-hairline);
+  padding: 7px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  flex: 0 0 auto;
+}
+
+.toolbar-left-cluster {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+  flex: 1;
+}
+
+.toolbar-sep {
+  width: 1px;
+  height: 18px;
+  background: var(--border-hairline);
+  flex: 0 0 auto;
+}
+
+.crop-controls-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  transition: opacity 0.14s ease;
+}
+.crop-controls-wrap.disabled {
+  opacity: 0.38;
+  pointer-events: none;
+}
+
+.ratio-strip {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.ratio-strip::-webkit-scrollbar { display: none; }
+
+.ratio-pill {
+  height: 26px;
+  padding: 0 8px;
+  border-radius: var(--radius-xs);
+  background: var(--surface-recessed);
+  border: 1px solid var(--border-hairline);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+  transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+.ratio-pill:hover { color: var(--ink-primary); border-color: var(--border-strong); }
+.ratio-pill.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.transform-cluster {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Segmented Control */
+.segmented {
+  display: inline-flex;
+  background: var(--surface-recessed);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  padding: 2px;
+  gap: 2px;
+}
+.segmented.full { width: 100%; display: flex; }
+.segmented button {
+  flex: 1;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+.segmented button:hover:not(.active):not(:disabled) { color: var(--ink-primary); }
+.segmented button.active {
+  background: var(--surface-panel);
+  color: var(--ink-primary);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+.segmented button:disabled { opacity: 0.42; cursor: not-allowed; }
+
+/* Stage Viewport */
+.stage-viewport {
+  flex: 1 1 auto;
+  position: relative;
+  overflow: hidden;
+  min-height: 240px;
+  touch-action: none;
+  user-select: none;
+  background: var(--stage-bg);
+}
+
+.stage-media-frame {
+  position: absolute;
+  background-image:
+    linear-gradient(45deg, var(--checker-a) 25%, transparent 25%),
+    linear-gradient(-45deg, var(--checker-a) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, var(--checker-a) 75%),
+    linear-gradient(-45deg, transparent 75%, var(--checker-a) 75%);
+  background-size: 16px 16px;
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+  background-color: var(--checker-b);
+  box-shadow: 0 10px 36px rgba(0, 0, 0, 0.55);
+}
+
+#stageDisplayCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* Live Watermark Overlay Canvas (Edit Mode) */
+#wmPreviewCanvas {
+  position: absolute;
+  pointer-events: none;
+  z-index: 4;
+}
+
+/* Split Comparison Layer (Compare Mode) */
+.compare-layer {
+  position: absolute;
+  inset: 0;
+  display: none;
+  z-index: 6;
+}
+.stage-viewport.compare-mode .compare-layer { display: block; }
+.stage-viewport.compare-mode #wmPreviewCanvas,
+.stage-viewport.compare-mode .crop-box { display: none !important; }
+
+.compare-encoded-wrap {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+#compareEncodedImg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+}
+
+.compare-label {
+  position: absolute;
+  top: 10px;
+  padding: 3px 8px;
+  border-radius: 5px;
+  background: rgba(17, 18, 20, 0.82);
+  color: #ECEEF2;
+  font-size: 11px;
+  font-weight: 600;
+  pointer-events: none;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.compare-label.left { left: 10px; }
+.compare-label.right { right: 10px; background: rgba(15, 98, 254, 0.88); border-color: transparent; color: #fff; }
+
+.compare-divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #FFFFFF;
+  cursor: ew-resize;
+  z-index: 8;
+  box-shadow: 0 0 8px rgba(0, 0, 0, 0.65);
+}
+.compare-handle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  color: #16171A;
+  border: 2px solid var(--accent);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+}
+.compare-handle svg { width: 16px; height: 16px; }
+
+/* Peek Original State (Edit Mode Hold Button) */
+.stage-viewport.peeking #wmPreviewCanvas,
+.stage-viewport.peeking .crop-box {
+  opacity: 0 !important;
+  pointer-events: none;
+}
+.peek-badge {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: rgba(17, 18, 20, 0.88);
+  color: #FFFFFF;
+  font-size: 11.5px;
+  font-weight: 600;
+  z-index: 12;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s ease;
+}
+.stage-viewport.peeking .peek-badge { opacity: 1; }
+
+/* Crop Box Overlay */
+.crop-box {
+  position: absolute;
+  border: 1.5px solid #FFFFFF;
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.58);
+  cursor: grab;
+  touch-action: none;
+  z-index: 5;
+  display: none;
+}
+.crop-box.dragging { cursor: grabbing; }
+
+.crop-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.crop-grid::before {
+  content: "";
+  position: absolute;
+  top: 0; bottom: 0; left: 33.333%; width: 33.333%;
+  border-left: 1px solid rgba(255, 255, 255, 0.30);
+  border-right: 1px solid rgba(255, 255, 255, 0.30);
+}
+.crop-grid::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; top: 33.333%; height: 33.333%;
+  border-top: 1px solid rgba(255, 255, 255, 0.30);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.30);
+}
+
+.crop-dim-pill {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: rgba(17, 18, 20, 0.82);
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: 600;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.handle {
+  position: absolute;
+  background: #FFFFFF;
+  border: 2px solid var(--accent);
+  z-index: 6;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+}
+.handle.nw, .handle.ne, .handle.sw, .handle.se {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+}
+.handle.nw { top: -8px; left: -8px; cursor: nwse-resize; }
+.handle.ne { top: -8px; right: -8px; cursor: nesw-resize; }
+.handle.sw { bottom: -8px; left: -8px; cursor: nesw-resize; }
+.handle.se { bottom: -8px; right: -8px; cursor: nwse-resize; }
+.handle.n, .handle.s { left: 50%; width: 26px; height: 9px; margin-left: -13px; border-radius: 4px; }
+.handle.n { top: -5px; cursor: ns-resize; }
+.handle.s { bottom: -5px; cursor: ns-resize; }
+.handle.e, .handle.w { top: 50%; width: 9px; height: 26px; margin-top: -13px; border-radius: 4px; }
+.handle.e { right: -5px; cursor: ew-resize; }
+.handle.w { left: -5px; cursor: ew-resize; }
+.crop-box:not(.free) .handle.n,
+.crop-box:not(.free) .handle.s,
+.crop-box:not(.free) .handle.e,
+.crop-box:not(.free) .handle.w { display: none; }
+
+/* Bottom Telemetry HUD Bar */
+.hud-bar {
+  background: var(--surface-panel);
+  border-top: 1px solid var(--border-hairline);
+  padding: 8px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  flex: 0 0 auto;
+}
+.hud-metrics {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.hud-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 9px;
+  border-radius: var(--radius-xs);
+  background: var(--surface-recessed);
+  border: 1px solid var(--border-hairline);
+  font-size: 12px;
+}
+.hud-label { color: var(--ink-secondary); }
+.hud-val { font-weight: 600; color: var(--ink-primary); }
+
+.savings-badge {
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  font-weight: 700;
+}
+.savings-badge.good { background: var(--savings-bg); color: var(--savings); }
+.savings-badge.warn { background: var(--warn-bg); color: var(--warn); }
+
+/* --- RIGHT INSPECTOR PANEL: 4 TABS (340px) --- */
+.inspector-panel {
+  background: var(--surface-panel);
+  border-left: 1px solid var(--border-hairline);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.inspector-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border-bottom: 1px solid var(--border-hairline);
+  background: var(--surface-recessed);
+  padding: 4px 6px 0;
+  gap: 2px;
+  flex: 0 0 auto;
+}
+.tab-btn {
+  height: 36px;
+  border-radius: 7px 7px 0 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  transition: color 0.12s ease, background-color 0.12s ease;
+}
+.tab-btn:hover { color: var(--ink-primary); }
+.tab-btn.active {
+  background: var(--surface-panel);
+  color: var(--accent);
+}
+.tab-btn.active::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 0;
+  height: 2px;
+  background: var(--accent);
+}
+.tab-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  display: none;
+}
+.tab-btn.has-indicator .tab-dot { display: inline-block; }
+
+.inspector-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 14px;
+}
+
+.tab-pane {
+  display: none;
+  flex-direction: column;
+  gap: 14px;
+}
+.tab-pane.active { display: flex; }
+
+.section-block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+.section-block:last-child { border-bottom: 0; padding-bottom: 0; }
+
+.control-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 28px;
+}
+.control-label { font-size: 12.5px; font-weight: 600; color: var(--ink-primary); }
+.control-sub { font-size: 11.5px; color: var(--ink-secondary); margin-top: 1px; }
+
+/* Toggle Switch */
+.switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  user-select: none;
+  flex: 0 0 auto;
+}
+.switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+.switch-track {
+  width: 36px;
+  height: 20px;
+  border-radius: var(--radius-pill);
+  background: var(--border-strong);
+  position: relative;
+  transition: background-color 0.16s ease;
+}
+.switch-track::after {
+  content: "";
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  top: 3px;
+  left: 3px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  transition: transform 0.16s ease;
+}
+.switch input:checked + .switch-track { background: var(--accent); }
+.switch input:checked + .switch-track::after { transform: translateX(16px); }
+.switch input:focus-visible + .switch-track { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Inputs */
+.field {
+  height: 32px;
+  padding: 0 9px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-recessed);
+  color: var(--ink-primary);
+  font-size: 12.5px;
+  font-weight: 600;
+  transition: border-color 0.12s ease, background-color 0.12s ease;
+}
+.field:focus {
+  border-color: var(--accent);
+  background: var(--surface-panel);
+  outline: none;
+}
+.field:disabled { opacity: 0.45; cursor: not-allowed; }
+.field-num { width: 88px; text-align: center; }
+.field-full { width: 100%; }
+
+.preset-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.preset-chip {
+  height: 28px;
+  border-radius: var(--radius-xs);
+  background: var(--surface-recessed);
+  border: 1px solid var(--border-hairline);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  transition: border-color 0.12s ease, color 0.12s ease, background-color 0.12s ease;
+}
+.preset-chip:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+.preset-chip.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.preset-chip:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.readout-box {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-recessed);
+  border: 1px solid var(--border-hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.readout-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+}
+
+/* Format Cards */
+.format-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.format-card {
+  padding: 10px 6px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--border-hairline);
+  background: var(--surface-recessed);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  transition: border-color 0.12s ease, background-color 0.12s ease;
+}
+.format-card:hover { border-color: var(--border-strong); }
+.format-card.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.format-card-name { font-size: 12.5px; font-weight: 700; color: var(--ink-primary); }
+.format-card-sub { font-size: 11px; color: var(--ink-secondary); }
+
+/* Sliders */
+.slider-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.slider-row input[type="range"] {
+  flex: 1;
+  accent-color: var(--accent);
+  height: 4px;
+  cursor: pointer;
+}
+.slider-val {
+  min-width: 48px;
+  text-align: right;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.info-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-recessed);
+  border: 1px solid var(--border-hairline);
+  font-size: 11.5px;
+  color: var(--ink-secondary);
+}
+.info-note svg { width: 15px; height: 15px; color: var(--accent); flex: 0 0 auto; margin-top: 1px; }
+
+.size-telemetry-card {
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-recessed);
+  border: 1px solid var(--border-hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.size-big {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+.fill-track {
+  height: 5px;
+  border-radius: var(--radius-pill);
+  background: var(--border-hairline);
+  overflow: hidden;
+  margin-top: 2px;
+}
+.fill-bar {
+  height: 100%;
+  width: 0%;
+  background: var(--accent);
+  transition: width 0.2s ease;
+}
+
+/* Watermark Controls */
+.wm-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.wm-body.disabled {
+  opacity: 0.42;
+  pointer-events: none;
+}
+
+.swatch-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.swatch {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+  cursor: pointer;
+}
+.color-picker {
+  width: 32px;
+  height: 26px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  padding: 2px;
+  background: var(--surface-panel);
+  cursor: pointer;
+}
+
+/* 3x3 Visual Anchor Grid + Tiled Pattern */
+.anchor-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.anchor-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 28px);
+  grid-template-rows: repeat(3, 28px);
+  gap: 4px;
+  padding: 5px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-recessed);
+  border: 1px solid var(--border-hairline);
+}
+.anchor-cell {
+  border-radius: 5px;
+  background: var(--surface-panel);
+  border: 1px solid var(--border-hairline);
+  display: grid;
+  place-items: center;
+  transition: border-color 0.12s ease, background-color 0.12s ease;
+}
+.anchor-cell::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ink-muted);
+}
+.anchor-cell:hover { border-color: var(--accent); }
+.anchor-cell.active {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.anchor-cell.active::after { background: var(--on-accent); }
+
+.pattern-toggle-btn {
+  flex: 1;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--border-hairline);
+  background: var(--surface-recessed);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  transition: border-color 0.12s ease, background-color 0.12s ease, color 0.12s ease;
+}
+.pattern-toggle-btn:hover { border-color: var(--border-strong); color: var(--ink-primary); }
+.pattern-toggle-btn.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* ZIP Name Field */
+.zip-name-group {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xs);
+  background: var(--surface-recessed);
+  padding: 0 8px;
+}
+.zip-name-group:focus-within {
+  border-color: var(--accent);
+  background: var(--surface-panel);
+}
+.zip-name-group input {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  border: 0;
+  background: transparent;
+  font-size: 12.5px;
+  font-weight: 600;
+  outline: none;
+}
+.zip-suffix {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-muted);
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--surface-panel);
+  border: 1px solid var(--border-hairline);
+}
+
+/* ==========================================================================
+   GLOBAL DRAG OVERLAY & ACTIONABLE UNDO SNACKBAR
+   ========================================================================== */
+.global-drop {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  background: rgba(15, 98, 254, 0.14);
+  backdrop-filter: blur(4px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.global-drop.show { display: flex; }
+.global-drop-card {
+  padding: 22px 34px;
+  border-radius: var(--radius-md);
+  background: var(--surface-panel);
+  border: 2px dashed var(--accent);
+  color: var(--accent);
+  font-size: 15px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.snackbar {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%) translateY(16px);
+  background: #1B1D22;
+  color: #F4F5F7;
+  padding: 9px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 12.5px;
+  font-weight: 500;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+  max-width: 92vw;
+}
+[data-theme="dark"] .snackbar {
+  background: #ECEEF2;
+  color: #111214;
+}
+.snackbar.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+  pointer-events: auto;
+}
+.snackbar-undo {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #5C9DFF;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+[data-theme="dark"] .snackbar-undo { color: #0F62FE; }
+.snackbar-undo:hover { text-decoration: underline; }
+
+/* Mobile Sticky Export Bar */
+.mobile-export-bar { display: none; }
+
+input[type="file"] { display: none; }
+
+/* ==========================================================================
+   RESPONSIVE BREAKPOINTS
+   ========================================================================== */
+@media (max-width: 1060px) {
+  :root { --rail-w: 224px; --inspector-w: 304px; }
+}
+
+@media (max-width: 860px) {
+  html, body { overflow: auto; height: auto; }
+  .app-shell { height: auto; min-height: 100dvh; overflow: visible; padding-bottom: 66px; }
+  .offline-pill, .topbar #exportBtn { display: none; }
+
+  .workbench {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    overflow: visible;
+  }
+  .center-stage { order: 1; min-height: 440px; }
+  .stage-viewport { min-height: 300px; height: 48vh; }
+  .inspector-panel {
+    order: 2;
+    border-left: 0;
+    border-top: 1px solid var(--border-hairline);
+    overflow: visible;
+  }
+  .queue-rail {
+    order: 3;
+    border-right: 0;
+    border-top: 1px solid var(--border-hairline);
+    max-height: 300px;
+  }
+
+  .mobile-export-bar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 60;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+    background: var(--surface-panel);
+    border-top: 1px solid var(--border-hairline);
+  }
+  .mobile-export-bar.hidden { display: none; }
+  .mobile-export-bar .btn-primary { flex: 1; height: 38px; }
+}
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+  <!-- TOP UTILITY BAR (52px) -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="18" height="18" rx="3"/>
+          <circle cx="12" cy="12" r="4"/>
+        </svg>
+      </div>
+      <span class="brand-title">Batch Image Studio Pro</span>
+      <span class="offline-pill"><span class="offline-dot"></span>Offline</span>
+      <span class="export-status-inline tabular" id="exportStatusInline"></span>
+    </div>
+
+    <div class="topbar-right">
+      <button type="button" class="btn btn-secondary" id="topAddBtn" style="display:none">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        <span>Add images</span>
+      </button>
+
+      <button type="button" class="icon-btn" id="themeToggleBtn" title="Switch Light Table / Darkroom theme" aria-label="Switch theme">
+        <svg id="themeIconSun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        <svg id="themeIconMoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+
+      <button type="button" class="btn btn-primary" id="exportBtn" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span id="exportBtnLabel">Export image</span>
+        <span class="btn-size-pill tabular" id="exportBtnSize" style="display:none"></span>
+      </button>
+    </div>
+
+    <div class="export-progress-track" id="exportProgressTrack">
+      <div class="export-progress-fill" id="exportProgressFill"></div>
+    </div>
+  </header>
+
+  <input type="file" id="fileInput" multiple accept="image/png,image/jpeg,image/webp,.jfif">
+
+  <!-- ZERO-STATE HERO DROPZONE -->
+  <main class="hero-stage" id="heroStage">
+    <div class="hero-dropzone" id="heroDropzone" tabindex="0" role="button" aria-label="Drop images to begin editing or press Enter to browse files">
+      <div class="hero-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="17 8 12 3 7 8"/>
+          <line x1="12" y1="3" x2="12" y2="15"/>
+        </svg>
+      </div>
+      <h1 class="hero-title">Drop images to begin editing</h1>
+      <p class="hero-sub">Resize, crop, compress, and watermark locally in your browser. Your photographs never leave your device.</p>
+
+      <div class="hero-actions">
+        <button type="button" class="btn btn-primary" id="heroBrowseBtn">Browse files</button>
+        <button type="button" class="btn btn-secondary" id="heroSampleBtn">Try sample image</button>
+      </div>
+
+      <div class="hero-meta">
+        <div class="format-tags">
+          <span class="format-tag">JPG</span>
+          <span class="format-tag">PNG</span>
+          <span class="format-tag">WEBP</span>
+          <span class="format-tag">JFIF</span>
+        </div>
+        <div class="paste-hint">
+          <span>Paste from clipboard with</span>
+          <span class="kbd">Ctrl</span>
+          <span>+</span>
+          <span class="kbd">V</span>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- 3-ZONE STUDIO WORKBENCH -->
+  <div class="workbench hidden" id="workbench">
+    <!-- LEFT RAIL: QUEUE PANEL -->
+    <aside class="queue-rail" aria-label="Image queue">
+      <div class="rail-header">
+        <div class="rail-title-wrap">
+          <span class="rail-title">Queue</span>
+          <span class="count-badge tabular" id="queueCount">0</span>
+        </div>
+        <div class="rail-actions">
+          <button type="button" class="btn btn-secondary btn-sm" id="queueAddBtn">+ Add</button>
+          <button type="button" class="btn btn-ghost danger btn-sm" id="queueClearBtn">Clear</button>
+        </div>
+      </div>
+      <div class="queue-list" id="queueList"></div>
+    </aside>
+
+    <!-- CENTER STAGE: INTERACTIVE CANVAS & SPLIT COMPARISON -->
+    <section class="center-stage" aria-label="Image stage">
+      <div class="stage-toolbar">
+        <div class="toolbar-left-cluster">
+          <label class="switch" title="Toggle non-destructive cropping">
+            <input type="checkbox" id="cropToggle">
+            <span class="switch-track"></span>
+            <span class="control-label">Crop</span>
+          </label>
+
+          <div class="crop-controls-wrap disabled" id="cropControlsWrap">
+            <div class="ratio-strip" id="ratioStrip" role="group" aria-label="Aspect ratios">
+              <button type="button" class="ratio-pill active" data-ratio="0">Free</button>
+              <button type="button" class="ratio-pill" data-ratio="1">1:1</button>
+              <button type="button" class="ratio-pill" data-ratio="1.7777777778">16:9</button>
+              <button type="button" class="ratio-pill" data-ratio="0.5625">9:16</button>
+              <button type="button" class="ratio-pill" data-ratio="1.3333333333">4:3</button>
+              <button type="button" class="ratio-pill" data-ratio="0.75">3:4</button>
+              <button type="button" class="ratio-pill" data-ratio="1.5">3:2</button>
+              <button type="button" class="ratio-pill" data-ratio="0.6666666667">2:3</button>
+            </div>
+
+            <div class="segmented" id="anchorModeSeg" role="group" aria-label="Crop resize anchor">
+              <button type="button" class="active" data-mode="edge">Edge</button>
+              <button type="button" data-mode="symmetric">Symmetric</button>
+            </div>
+
+            <button type="button" class="btn btn-ghost btn-sm" id="centerCropBtn">Center</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="resetCropBtn">Reset</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="applyCropAllBtn">Apply to all</button>
+          </div>
+
+          <span class="toolbar-sep"></span>
+
+          <div class="transform-cluster" role="group" aria-label="Image orientation">
+            <button type="button" class="icon-btn" id="rotLeftBtn" title="Rotate left 90°" aria-label="Rotate left 90 degrees" style="width:28px;height:28px">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+            </button>
+            <button type="button" class="icon-btn" id="rotRightBtn" title="Rotate right 90°" aria-label="Rotate right 90 degrees" style="width:28px;height:28px">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm" id="flipHBtn" title="Flip horizontally">Flip H</button>
+          </div>
+        </div>
+
+        <div class="segmented" id="viewModeSeg" role="group" aria-label="Stage view mode">
+          <button type="button" class="active" data-view="edit">Edit</button>
+          <button type="button" data-view="compare">Compare split</button>
+        </div>
+      </div>
+
+      <!-- Interactive Stage Viewport -->
+      <div class="stage-viewport" id="stageViewport">
+        <div class="peek-badge">Original</div>
+
+        <div class="stage-media-frame" id="stageMediaFrame">
+          <canvas id="stageDisplayCanvas"></canvas>
+
+          <!-- Compare Split Layer -->
+          <div class="compare-layer" id="compareLayer">
+            <div class="compare-encoded-wrap" id="compareEncodedWrap">
+              <img id="compareEncodedImg" alt="Encoded output preview">
+            </div>
+            <span class="compare-label left">Original</span>
+            <span class="compare-label right">Encoded</span>
+            <div class="compare-divider" id="compareDivider" style="left:50%">
+              <div class="compare-handle" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/><polyline points="9 18 15 12 9 6" transform="translate(6,0)"/></svg>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- High-DPI Live Watermark Canvas (Edit Mode) -->
+        <canvas id="wmPreviewCanvas"></canvas>
+
+        <!-- Non-Destructive Crop Box -->
+        <div class="crop-box free" id="cropBox">
+          <div class="crop-grid"></div>
+          <div class="crop-dim-pill tabular" id="cropDimPill">0 × 0 px</div>
+          <span class="handle n"></span>
+          <span class="handle s"></span>
+          <span class="handle e"></span>
+          <span class="handle w"></span>
+          <span class="handle nw"></span>
+          <span class="handle ne"></span>
+          <span class="handle sw"></span>
+          <span class="handle se"></span>
+        </div>
+      </div>
+
+      <!-- Bottom Telemetry HUD Bar -->
+      <div class="hud-bar">
+        <div class="hud-metrics tabular">
+          <div class="hud-pill">
+            <span class="hud-label">Size</span>
+            <span class="hud-val" id="hudSize">—</span>
+            <span class="savings-badge good" id="hudSavings" style="display:none"></span>
+          </div>
+          <div class="hud-pill">
+            <span class="hud-label">Output</span>
+            <span class="hud-val" id="hudRes">—</span>
+          </div>
+          <div class="hud-pill">
+            <span class="hud-val" id="hudFmt">WEBP 81%</span>
+          </div>
+        </div>
+
+        <button type="button" class="btn btn-secondary btn-sm" id="peekOriginalBtn" title="Press and hold to view original">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+          <span>Hold original</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- RIGHT INSPECTOR PANEL (4 TABS) -->
+    <aside class="inspector-panel" aria-label="Image settings">
+      <nav class="inspector-tabs" role="tablist">
+        <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="resize">Resize</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="format">Format</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="watermark" id="wmTabBtn">
+          <span>Watermark</span>
+          <span class="tab-dot" aria-hidden="true"></span>
+        </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="export">Export</button>
+      </nav>
+
+      <div class="inspector-body">
+        <!-- TAB 1: RESIZE -->
+        <section class="tab-pane active" id="tab-resize" role="tabpanel">
+          <div class="section-block">
+            <div class="control-label">Resize mode</div>
+            <div class="segmented full" id="scaleModeSeg" role="group" aria-label="Resize mode">
+              <button type="button" class="active" data-mode="width">Width</button>
+              <button type="button" data-mode="height">Height</button>
+              <button type="button" data-mode="original">Original</button>
+            </div>
+
+            <div id="scaleInputsWrap" style="display:flex;flex-direction:column;gap:10px;margin-top:4px">
+              <div class="control-row">
+                <span class="control-label" id="targetDimLabel">Target width (px)</span>
+                <input type="number" class="field field-num tabular" id="targetDimInput" value="2000" min="16" max="20000">
+              </div>
+
+              <div class="preset-grid" id="dimPresets">
+                <button type="button" class="preset-chip tabular" data-val="800">800</button>
+                <button type="button" class="preset-chip tabular" data-val="1080">1080</button>
+                <button type="button" class="preset-chip tabular" data-val="1280">1280</button>
+                <button type="button" class="preset-chip tabular" data-val="1920">1920</button>
+                <button type="button" class="preset-chip tabular active" data-val="2000">2000</button>
+                <button type="button" class="preset-chip tabular" data-val="2560">2560</button>
+              </div>
+
+              <div class="control-row">
+                <div>
+                  <div class="control-label">Prevent upscaling</div>
+                  <div class="control-sub">Keep native dimensions if image is smaller</div>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="preventUpscale" checked>
+                  <span class="switch-track"></span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="section-block">
+            <div class="control-label">Active image dimensions</div>
+            <div class="readout-box tabular">
+              <div class="readout-line">
+                <span class="control-sub">Original</span>
+                <span class="control-label" id="resizeOrigReadout">—</span>
+              </div>
+              <div class="readout-line">
+                <span class="control-sub">Final output</span>
+                <span class="control-label" id="resizeOutReadout" style="color:var(--accent)">—</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: FORMAT -->
+        <section class="tab-pane" id="tab-format" role="tabpanel">
+          <div class="section-block">
+            <div class="control-label">Output format</div>
+            <div class="format-grid" id="formatGrid">
+              <button type="button" class="format-card active" data-format="image/webp">
+                <span class="format-card-name">WEBP</span>
+                <span class="format-card-sub">Smallest</span>
+              </button>
+              <button type="button" class="format-card" data-format="image/jpeg">
+                <span class="format-card-name">JPG</span>
+                <span class="format-card-sub">Universal</span>
+              </button>
+              <button type="button" class="format-card" data-format="image/png">
+                <span class="format-card-name">PNG</span>
+                <span class="format-card-sub">Lossless</span>
+              </button>
+            </div>
+
+            <div class="segmented full" id="presetSeg" role="group" aria-label="Compression preset">
+              <button type="button" data-level="small">Small</button>
+              <button type="button" class="active" data-level="balanced">Balanced</button>
+              <button type="button" data-level="quality">Quality</button>
+            </div>
+
+            <div class="slider-row">
+              <span class="control-label">Quality</span>
+              <input type="range" id="qualitySlider" min="35" max="100" value="81" step="1" aria-label="Compression quality">
+              <span class="slider-val tabular" id="qualityVal">81%</span>
+            </div>
+
+            <div class="info-note">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 10v6M12 7h.01"/></svg>
+              <span id="formatNote">WEBP achieves smaller file sizes with crisp quality and alpha transparency.</span>
+            </div>
+          </div>
+
+          <div class="section-block">
+            <div class="size-telemetry-card tabular">
+              <div class="control-row">
+                <span class="control-label">Encoded size</span>
+                <span class="savings-badge good" id="tabSavings" style="display:none"></span>
+              </div>
+              <div class="size-big" id="tabSizeBig">—</div>
+              <div class="control-sub" id="tabSizeSub">Load an image to inspect encoded size</div>
+              <div class="fill-track"><div class="fill-bar" id="tabFillBar"></div></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3: WATERMARK -->
+        <section class="tab-pane" id="tab-watermark" role="tabpanel">
+          <div class="control-row">
+            <div>
+              <div class="control-label">Enable watermark</div>
+              <div class="control-sub">Rendered live on stage and in exports</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="wmToggle">
+              <span class="switch-track"></span>
+            </label>
+          </div>
+
+          <div class="wm-body disabled" id="wmBody">
+            <div class="segmented full" id="wmTypeSeg" role="group" aria-label="Watermark type">
+              <button type="button" class="active" data-type="text">Text</button>
+              <button type="button" data-type="image">Image logo</button>
+            </div>
+
+            <!-- Text Watermark Options -->
+            <div id="wmTextGroup" style="display:flex;flex-direction:column;gap:10px">
+              <input type="text" class="field field-full" id="wmTextInput" value="STUDIO PRO" placeholder="Watermark text">
+
+              <div class="control-row">
+                <span class="control-label">Font</span>
+                <select class="field" id="wmFontSelect" style="width:170px">
+                  <option value="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">System UI</option>
+                  <option value="Georgia, 'Times New Roman', serif">Georgia Serif</option>
+                  <option value="ui-monospace, SFMono-Regular, Menlo, monospace">Monospace</option>
+                  <option value="Arial, Helvetica, sans-serif">Arial</option>
+                </select>
+              </div>
+
+              <div class="control-row">
+                <span class="control-label">Color</span>
+                <div class="swatch-group">
+                  <button type="button" class="swatch" data-color="#ffffff" style="background:#ffffff" title="White"></button>
+                  <button type="button" class="swatch" data-color="#16171A" style="background:#16171A" title="Black"></button>
+                  <button type="button" class="swatch" data-color="#0F62FE" style="background:#0F62FE" title="Cobalt"></button>
+                  <input type="color" class="color-picker" id="wmColorInput" value="#ffffff" aria-label="Custom watermark color">
+                </div>
+              </div>
+            </div>
+
+            <!-- Image Logo Options -->
+            <div id="wmImageGroup" style="display:none;flex-direction:column;gap:8px">
+              <div class="control-row">
+                <button type="button" class="btn btn-secondary btn-sm" id="wmLogoBtn">Choose logo</button>
+                <span class="control-sub" id="wmLogoName" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">No logo selected</span>
+                <button type="button" class="btn btn-ghost danger btn-sm" id="wmLogoClearBtn" style="display:none">Clear</button>
+              </div>
+              <input type="file" id="wmLogoInput" accept="image/png,image/webp,image/svg+xml,image/jpeg">
+            </div>
+
+            <div class="slider-row">
+              <span class="control-label" style="min-width:44px">Size</span>
+              <input type="range" id="wmSizeSlider" min="8" max="400" value="48" aria-label="Watermark size">
+              <input type="number" class="field field-num tabular" id="wmSizeInput" value="48" min="8" max="400" style="width:64px;height:28px">
+            </div>
+
+            <div class="slider-row">
+              <span class="control-label" style="min-width:44px">Opacity</span>
+              <input type="range" id="wmOpacitySlider" min="5" max="100" value="40" aria-label="Watermark opacity">
+              <span class="slider-val tabular" id="wmOpacityVal">40%</span>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <span class="control-label">Position</span>
+              <div class="anchor-row">
+                <div class="anchor-grid" id="wmAnchorGrid" role="group" aria-label="Watermark anchor position">
+                  <button type="button" class="anchor-cell" data-pos="top-left" title="Top left"></button>
+                  <button type="button" class="anchor-cell" data-pos="top-center" title="Top center"></button>
+                  <button type="button" class="anchor-cell" data-pos="top-right" title="Top right"></button>
+                  <button type="button" class="anchor-cell" data-pos="mid-left" title="Middle left"></button>
+                  <button type="button" class="anchor-cell active" data-pos="center" title="Center"></button>
+                  <button type="button" class="anchor-cell" data-pos="mid-right" title="Middle right"></button>
+                  <button type="button" class="anchor-cell" data-pos="bottom-left" title="Bottom left"></button>
+                  <button type="button" class="anchor-cell" data-pos="bottom-center" title="Bottom center"></button>
+                  <button type="button" class="anchor-cell" data-pos="bottom-right" title="Bottom right"></button>
+                </div>
+                <button type="button" class="pattern-toggle-btn" id="tiledPatternBtn">Tiled pattern</button>
+              </div>
+            </div>
+
+            <div id="patternOptionsWrap" style="display:none;flex-direction:column;gap:10px;padding-top:4px">
+              <div class="slider-row">
+                <span class="control-label" style="min-width:56px">Spacing</span>
+                <input type="range" id="wmSpacingSlider" min="80" max="800" value="240">
+                <span class="slider-val tabular" id="wmSpacingVal">240 px</span>
+              </div>
+              <div class="slider-row">
+                <span class="control-label" style="min-width:56px">Angle</span>
+                <input type="range" id="wmAngleSlider" min="-180" max="180" value="-30">
+                <span class="slider-val tabular" id="wmAngleVal">-30°</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 4: EXPORT -->
+        <section class="tab-pane" id="tab-export" role="tabpanel">
+          <div class="section-block">
+            <div class="control-row">
+              <div>
+                <div class="control-label">Lock original filename</div>
+                <div class="control-sub">Disable manual renaming in queue</div>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="lockNameToggle">
+                <span class="switch-track"></span>
+              </label>
+            </div>
+
+            <div class="control-row">
+              <div>
+                <div class="control-label">Append dimensions (_WxH)</div>
+                <div class="control-sub">Adds output resolution to filename</div>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="appendDimsToggle" checked>
+                <span class="switch-track"></span>
+              </label>
+            </div>
+
+            <div class="control-row">
+              <div>
+                <div class="control-label">Save untouched original</div>
+                <div class="control-sub">Also exports a -original copy</div>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="saveOriginalToggle">
+                <span class="switch-track"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="section-block">
+            <div class="control-row">
+              <div>
+                <div class="control-label">Bundle multiple files as ZIP</div>
+                <div class="control-sub">Single offline archive for batch exports</div>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="bundleZipToggle" checked>
+                <span class="switch-track"></span>
+              </label>
+            </div>
+
+            <div id="zipNameWrap" style="display:flex;flex-direction:column;gap:6px">
+              <label class="control-label" for="zipNameInput">ZIP archive name</label>
+              <div class="zip-name-group">
+                <input type="text" id="zipNameInput" spellcheck="false" autocomplete="off">
+                <span class="zip-suffix">.zip</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="section-block">
+            <button type="button" class="btn btn-secondary" id="resetSettingsBtn" style="width:100%">Reset settings</button>
+          </div>
+        </section>
+      </div>
+    </aside>
+  </div>
+
+  <!-- MOBILE STICKY EXPORT BAR -->
+  <div class="mobile-export-bar hidden" id="mobileExportBar">
+    <label class="switch">
+      <input type="checkbox" id="mobileZipToggle" checked>
+      <span class="switch-track"></span>
+      <span class="control-label">ZIP</span>
+    </label>
+    <button type="button" class="btn btn-primary" id="mobileExportBtn" disabled>
+      <span id="mobileExportLabel">Export image</span>
+    </button>
+  </div>
+</div>
+
+<!-- GLOBAL DRAG & DROP OVERLAY -->
+<div class="global-drop" id="globalDrop">
+  <div class="global-drop-card">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+    <span>Drop images to add to queue</span>
+  </div>
+</div>
+
+<!-- ACTIONABLE UNDO SNACKBAR -->
+<div class="snackbar" id="snackbar" role="status" aria-live="polite">
+  <span id="snackbarText"></span>
+  <button type="button" class="snackbar-undo" id="snackbarUndoBtn" style="display:none">Undo</button>
+</div>
+
+<script>
+'use strict';
+
+/* ==========================================================================
+   1. PURE-JS OFFLINE ZIP BUILDER (STORE / IEEE 802.3 CRC32 / UTF-8 0x0800)
+   ========================================================================== */
+const CRC32_TABLE = (() => {
+  const table = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) {
+    let c = i;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    table[i] = c >>> 0;
+  }
+  return table;
+})();
+
+function crc32(bytes) {
+  let crc = 0xFFFFFFFF;
+  for (let i = 0; i < bytes.length; i++) {
+    crc = CRC32_TABLE[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+  }
+  return (crc ^ 0xFFFFFFFF) >>> 0;
+}
+
+function buildZipBlob(entries) {
+  const enc = new TextEncoder();
+  const localParts = [];
+  const centralParts = [];
+  let offset = 0;
+  const now = new Date();
+  const dosTime = ((now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1)) & 0xFFFF;
+  const dosDate = (((Math.max(1980, now.getFullYear()) - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate()) & 0xFFFF;
+
+  for (const entry of entries) {
+    const nameBytes = enc.encode(entry.name);
+    const data = entry.data;
+    const crc = crc32(data);
+    const size = data.length;
+
+    const lfh = new Uint8Array(30 + nameBytes.length);
+    const lv = new DataView(lfh.buffer);
+    lv.setUint32(0, 0x04034b50, true);
+    lv.setUint16(4, 20, true);
+    lv.setUint16(6, 0x0800, true); // UTF-8 filename flag
+    lv.setUint16(8, 0, true);      // STORE (0)
+    lv.setUint16(10, dosTime, true);
+    lv.setUint16(12, dosDate, true);
+    lv.setUint32(14, crc, true);
+    lv.setUint32(18, size, true);
+    lv.setUint32(22, size, true);
+    lv.setUint16(26, nameBytes.length, true);
+    lv.setUint16(28, 0, true);
+    lfh.set(nameBytes, 30);
+    localParts.push(lfh, data);
+
+    const cdh = new Uint8Array(46 + nameBytes.length);
+    const cv = new DataView(cdh.buffer);
+    cv.setUint32(0, 0x02014b50, true);
+    cv.setUint16(4, 20, true);
+    cv.setUint16(6, 20, true);
+    cv.setUint16(8, 0x0800, true);
+    cv.setUint16(10, 0, true);
+    cv.setUint16(12, dosTime, true);
+    cv.setUint16(14, dosDate, true);
+    cv.setUint32(16, crc, true);
+    cv.setUint32(20, size, true);
+    cv.setUint32(24, size, true);
+    cv.setUint16(28, nameBytes.length, true);
+    cv.setUint16(30, 0, true);
+    cv.setUint16(32, 0, true);
+    cv.setUint16(34, 0, true);
+    cv.setUint16(36, 0, true);
+    cv.setUint32(38, 0, true);
+    cv.setUint32(42, offset, true);
+    cdh.set(nameBytes, 46);
+    centralParts.push(cdh);
+
+    offset += lfh.length + size;
+  }
+
+  let centralSize = 0;
+  for (const p of centralParts) centralSize += p.length;
+
+  const eocd = new Uint8Array(22);
+  const ev = new DataView(eocd.buffer);
+  ev.setUint32(0, 0x06054b50, true);
+  ev.setUint16(4, 0, true);
+  ev.setUint16(6, 0, true);
+  ev.setUint16(8, entries.length, true);
+  ev.setUint16(10, entries.length, true);
+  ev.setUint32(12, centralSize, true);
+  ev.setUint32(16, offset, true);
+  ev.setUint16(20, 0, true);
+
+  return new Blob([...localParts, ...centralParts, eocd], { type: 'application/zip' });
+}
+
+/* ==========================================================================
+   2. STATE, DEFAULTS & DOM REFERENCES
+   ========================================================================== */
+const $ = id => document.getElementById(id);
+const STORAGE_KEY = 'batchImageStudioPro_final_v1';
+
+const COMPRESSION_PROFILES = {
+  small:    { webp: 60, jpg: 68 },
+  balanced: { webp: 81, jpg: 84 },
+  quality:  { webp: 92, jpg: 94 }
+};
+
+function defaultSettings() {
+  return {
+    cropEnabled: false,
+    cropRatio: 0,
+    anchorMode: 'edge',
+    scaleMode: 'width',
+    targetDim: 2000,
+    preventUpscale: true,
+    format: 'image/webp',
+    compressionLevel: 'balanced',
+    quality: 81,
+    wmEnabled: false,
+    wmType: 'text',
+    wmText: 'STUDIO PRO',
+    wmFont: "ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+    wmColor: '#ffffff',
+    wmSize: 48,
+    wmOpacity: 40,
+    wmPos: 'center',
+    wmSpacing: 240,
+    wmAngle: -30,
+    lockName: false,
+    appendDims: true,
+    saveOriginal: false,
+    bundleZip: true,
+    zipName: `batch-studio-${new Date().toISOString().slice(0, 10)}`
+  };
+}
+
+const state = {
+  theme: 'light',
+  files: [], // { id, file, url, name, img, nw, nh, rot, flipH, crop: {x,y,width,height}|null }
+  activeIdx: -1,
+  viewMode: 'edit', // 'edit' | 'compare'
+  compareSplit: 0.5,
+  imgBox: { left: 0, top: 0, width: 0, height: 0 },
+  wmLogoImg: null,
+  wmLogoName: '',
+  isExporting: false,
+  settings: defaultSettings()
+};
+
+let cropDrag = null;
+let compareDragging = false;
+let estimateTimer = null;
+let estimateToken = 0;
+let comparePreviewUrl = null;
+let snackbarTimer = null;
+let undoPayload = null; // { type: 'files'|'settings', data, onExpire }
+
+/* ==========================================================================
+   3. UTILITIES & UNDO SNACKBAR SAFEGUARD
+   ========================================================================== */
+const baseOf = n => n.replace(/\.[^.]+$/, '') || 'image';
+const extOfOrig = f => { const m = f.name.match(/\.[^.]+$/); return m ? m[0].toLowerCase() : '.jpg'; };
+const outExt = () => state.settings.format === 'image/png' ? '.png' : state.settings.format === 'image/webp' ? '.webp' : '.jpg';
+const cleanName = (n, fb) => (String(n || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').replace(/\.+$/, '').trim()) || fb;
+const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+function formatBytes(bytes) {
+  if (!Number.isFinite(bytes) || bytes < 0) return '—';
+  if (bytes >= 1048576) return (bytes / 1048576).toFixed(2) + ' MB';
+  return Math.max(1, Math.round(bytes / 1024)) + ' KB';
+}
+
+function flushUndoBuffer() {
+  if (undoPayload && typeof undoPayload.onExpire === 'function') {
+    undoPayload.onExpire();
+  }
+  undoPayload = null;
+}
+
+function showSnackbar(message, undoConfig = null) {
+  flushUndoBuffer();
+  clearTimeout(snackbarTimer);
+
+  $('snackbarText').textContent = message;
+  const undoBtn = $('snackbarUndoBtn');
+  if (undoConfig) {
+    undoPayload = undoConfig;
+    undoBtn.style.display = 'inline-block';
+  } else {
+    undoBtn.style.display = 'none';
+  }
+
+  $('snackbar').classList.add('show');
+  const duration = undoConfig ? 5000 : 2800;
+  snackbarTimer = setTimeout(() => {
+    $('snackbar').classList.remove('show');
+    flushUndoBuffer();
+  }, duration);
+}
+
+$('snackbarUndoBtn').addEventListener('click', () => {
+  if (!undoPayload) return;
+  const payload = undoPayload;
+  undoPayload = null; // Prevent onExpire from revoking restored URLs
+  clearTimeout(snackbarTimer);
+  $('snackbar').classList.remove('show');
+  payload.onUndo();
+});
+
+/* ==========================================================================
+   4. PERSISTENCE (localStorage)
+   ========================================================================== */
+function saveSettings() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      theme: state.theme,
+      settings: state.settings
+    }));
+  } catch (_) {}
+}
+
+function loadSettings() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+    if (!raw) {
+      if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        state.theme = 'dark';
+      }
+      return;
+    }
+    if (raw.theme === 'dark' || raw.theme === 'light') state.theme = raw.theme;
+    if (raw.settings) {
+      state.settings = { ...defaultSettings(), ...raw.settings };
+      if (!state.settings.zipName) {
+        state.settings.zipName = `batch-studio-${new Date().toISOString().slice(0, 10)}`;
+      }
+    }
+  } catch (_) {}
+}
+
+/* ==========================================================================
+   5. IMAGE PIPELINE (ORIENTATION -> CROP -> RESIZE -> WATERMARK)
+   ========================================================================== */
+function getOrientedDims(item) {
+  if (!item || !item.nw || !item.nh) return { w: 0, h: 0 };
+  const swapped = (item.rot % 180) !== 0;
+  return swapped ? { w: item.nh, h: item.nw } : { w: item.nw, h: item.nh };
+}
+
+function getOutputDims(item) {
+  const od = getOrientedDims(item);
+  if (!od.w) return null;
+  let sw = od.w, sh = od.h;
+  if (state.settings.cropEnabled && item.crop) {
+    sw = item.crop.width;
+    sh = item.crop.height;
+  }
+  if (state.settings.scaleMode === 'original') {
+    return { w: sw, h: sh };
+  }
+  const target = Math.max(16, Number(state.settings.targetDim) || 2000);
+  if (state.settings.scaleMode === 'width') {
+    const fw = state.settings.preventUpscale ? Math.min(sw, target) : target;
+    const fh = Math.max(1, Math.round(fw * (sh / sw)));
+    return { w: fw, h: fh };
+  } else {
+    const fh = state.settings.preventUpscale ? Math.min(sh, target) : target;
+    const fw = Math.max(1, Math.round(fh * (sw / sh)));
+    return { w: fw, h: fh };
+  }
+}
+
+function renderOrientedCanvas(img, rot, flipH) {
+  const swapped = (rot % 180) !== 0;
+  const w = swapped ? img.naturalHeight : img.naturalWidth;
+  const h = swapped ? img.naturalWidth : img.naturalHeight;
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d');
+  ctx.save();
+  ctx.translate(w / 2, h / 2);
+  ctx.rotate((rot * Math.PI) / 180);
+  ctx.scale(flipH ? -1 : 1, 1);
+  ctx.drawImage(img, -img.naturalWidth / 2, -img.naturalHeight / 2);
+  ctx.restore();
+  return c;
+}
+
+function drawWatermarkOnContext(ctx, width, height, scaleFactor = 1) {
+  const s = state.settings;
+  if (!s.wmEnabled) return;
+
+  const opacity = clamp(Number(s.wmOpacity) || 40, 5, 100) / 100;
+  const targetH = Math.max(6, (Number(s.wmSize) || 48) * scaleFactor);
+  const pad = Math.max(8, 20 * scaleFactor);
+
+  ctx.save();
+  ctx.globalAlpha = opacity;
+
+  if (s.wmType === 'text') {
+    const text = (s.wmText || '').trim() || 'STUDIO PRO';
+    ctx.font = `600 ${targetH}px ${s.wmFont}`;
+    ctx.fillStyle = s.wmColor || '#ffffff';
+    ctx.shadowColor = 'rgba(0,0,0,0.45)';
+    ctx.shadowBlur = Math.max(2, targetH * 0.14);
+    ctx.textBaseline = 'middle';
+
+    if (s.wmPos === 'pattern') {
+      const spacing = Math.max(40, (Number(s.wmSpacing) || 240) * scaleFactor);
+      const angle = (Number(s.wmAngle) || -30) * Math.PI / 180;
+      const diag = Math.hypot(width, height);
+      ctx.textAlign = 'center';
+      ctx.translate(width / 2, height / 2);
+      ctx.rotate(angle);
+      for (let y = -diag; y <= diag; y += spacing) {
+        for (let x = -diag; x <= diag; x += spacing) {
+          ctx.fillText(text, x, y);
+        }
+      }
+    } else {
+      let x = width / 2, y = height / 2;
+      ctx.textAlign = 'center';
+      if (s.wmPos.includes('left')) { ctx.textAlign = 'left'; x = pad; }
+      else if (s.wmPos.includes('right')) { ctx.textAlign = 'right'; x = width - pad; }
+      if (s.wmPos.includes('top')) y = pad + targetH / 2;
+      else if (s.wmPos.includes('bottom')) y = height - pad - targetH / 2;
+      ctx.fillText(text, x, y);
+    }
+  } else if (s.wmType === 'image' && state.wmLogoImg) {
+    const logo = state.wmLogoImg;
+    const drawH = targetH;
+    const drawW = drawH * (logo.naturalWidth / Math.max(1, logo.naturalHeight));
+
+    if (s.wmPos === 'pattern') {
+      const spacing = Math.max(40, (Number(s.wmSpacing) || 240) * scaleFactor);
+      const angle = (Number(s.wmAngle) || -30) * Math.PI / 180;
+      const diag = Math.hypot(width, height);
+      ctx.translate(width / 2, height / 2);
+      ctx.rotate(angle);
+      for (let y = -diag; y <= diag; y += spacing) {
+        for (let x = -diag; x <= diag; x += spacing) {
+          ctx.drawImage(logo, x - drawW / 2, y - drawH / 2, drawW, drawH);
+        }
+      }
+    } else {
+      let x = (width - drawW) / 2;
+      let y = (height - drawH) / 2;
+      if (s.wmPos.includes('left')) x = pad;
+      else if (s.wmPos.includes('right')) x = width - drawW - pad;
+      if (s.wmPos.includes('top')) y = pad;
+      else if (s.wmPos.includes('bottom')) y = height - drawH - pad;
+      ctx.drawImage(logo, x, y, drawW, drawH);
+    }
+  }
+  ctx.restore();
+}
+
+function renderItemToCanvas(canvas, img, item) {
+  const oriented = renderOrientedCanvas(img, item.rot, item.flipH);
+  let src = { x: 0, y: 0, width: oriented.width, height: oriented.height };
+  if (state.settings.cropEnabled && item.crop) {
+    src = item.crop;
+  }
+  const dims = getOutputDims(item) || { w: src.width, h: src.height };
+  canvas.width = dims.w;
+  canvas.height = dims.h;
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+
+  if (state.settings.format === 'image/jpeg') {
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, dims.w, dims.h);
+  }
+  ctx.drawImage(oriented, src.x, src.y, src.width, src.height, 0, 0, dims.w, dims.h);
+  if (state.settings.wmEnabled) {
+    drawWatermarkOnContext(ctx, dims.w, dims.h, 1);
+  }
+  return { finalW: dims.w, finalH: dims.h };
+}
+
+/* ==========================================================================
+   6. QUEUE MANAGEMENT (ZERO DOM THRASHING)
+   ========================================================================== */
+function addFiles(fileList, verb = 'Added') {
+  const valid = [...fileList].filter(f =>
+    f.type.startsWith('image/') || /\.(jfif|webp|png|jpe?g)$/i.test(f.name)
+  );
+  if (!valid.length) return;
+
+  const startIdx = state.files.length;
+  valid.forEach(file => {
+    const item = {
+      id: Math.random().toString(36).slice(2, 10),
+      file,
+      url: URL.createObjectURL(file),
+      name: baseOf(file.name),
+      img: null,
+      nw: 0,
+      nh: 0,
+      rot: 0,
+      flipH: false,
+      crop: null
+    };
+    state.files.push(item);
+
+    const im = new Image();
+    im.onload = () => {
+      item.img = im;
+      item.nw = im.naturalWidth;
+      item.nh = im.naturalHeight;
+      const idx = state.files.indexOf(item);
+      if (idx !== -1) {
+        refreshQueueRow(idx);
+        if (state.activeIdx === idx) {
+          layoutStage();
+          scheduleEstimateAndCompare();
+        }
+      }
+    };
+    im.src = item.url;
+  });
+
+  renderQueue();
+  syncUI();
+  selectFile(state.activeIdx === -1 ? 0 : startIdx);
+  showSnackbar(`${verb} ${valid.length} ${valid.length === 1 ? 'image' : 'images'}`);
+}
+
+function removeFile(idx) {
+  const item = state.files[idx];
+  if (!item) return;
+
+  state.files.splice(idx, 1);
+  const prevActive = state.activeIdx;
+
+  if (state.files.length === 0) {
+    state.activeIdx = -1;
+    state.viewMode = 'edit';
+  } else {
+    state.activeIdx = Math.min(idx, state.files.length - 1);
+  }
+
+  renderQueue();
+  syncUI();
+  if (state.activeIdx !== -1) selectFile(state.activeIdx);
+
+  showSnackbar(`Removed ${item.file.name}`, {
+    onUndo: () => {
+      state.files.splice(idx, 0, item);
+      state.activeIdx = prevActive >= 0 ? prevActive : idx;
+      renderQueue();
+      syncUI();
+      selectFile(state.activeIdx);
+    },
+    onExpire: () => {
+      URL.revokeObjectURL(item.url);
+    }
+  });
+}
+
+function clearQueue() {
+  if (!state.files.length) return;
+  const removed = [...state.files];
+  const prevActive = state.activeIdx;
+
+  state.files = [];
+  state.activeIdx = -1;
+  state.viewMode = 'edit';
+  renderQueue();
+  syncUI();
+
+  showSnackbar(`Cleared ${removed.length} ${removed.length === 1 ? 'image' : 'images'}`, {
+    onUndo: () => {
+      state.files = removed;
+      state.activeIdx = clamp(prevActive, 0, removed.length - 1);
+      renderQueue();
+      syncUI();
+      selectFile(state.activeIdx);
+    },
+    onExpire: () => {
+      removed.forEach(item => URL.revokeObjectURL(item.url));
+    }
+  });
+}
+
+function renderQueue() {
+  const list = $('queueList');
+  $('queueCount').textContent = state.files.length;
+  list.innerHTML = '';
+
+  state.files.forEach((item, idx) => {
+    const row = document.createElement('div');
+    row.className = 'queue-item' + (idx === state.activeIdx ? ' active' : '');
+    row.innerHTML = `
+      <div class="queue-thumb-wrap">
+        <img class="queue-thumb" src="${item.url}" alt="">
+        <span class="queue-edit-pip" title="Cropped or rotated"></span>
+      </div>
+      <div class="queue-info">
+        <div class="queue-name-row">
+          <input type="text" class="queue-name-input" spellcheck="false" aria-label="Output filename">
+          <span class="queue-ext"></span>
+        </div>
+        <div class="queue-meta tabular">
+          <span class="queue-dim-meta"></span>
+          <span class="queue-size-meta"></span>
+        </div>
+      </div>
+      <button type="button" class="queue-remove" title="Remove image" aria-label="Remove image">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    `;
+
+    const inp = row.querySelector('.queue-name-input');
+    inp.value = state.settings.lockName ? baseOf(item.file.name) : item.name;
+    inp.disabled = state.settings.lockName;
+    inp.addEventListener('input', () => { item.name = inp.value; });
+    inp.addEventListener('focus', () => { if (state.activeIdx !== idx) selectFile(idx); });
+
+    row.querySelector('.queue-remove').addEventListener('click', e => {
+      e.stopPropagation();
+      removeFile(idx);
+    });
+    row.addEventListener('click', e => {
+      if (e.target !== inp && state.activeIdx !== idx) selectFile(idx);
+    });
+
+    list.appendChild(row);
+    refreshQueueRow(idx);
+  });
+}
+
+function refreshQueueRow(idx) {
+  const item = state.files[idx];
+  const row = $('queueList').children[idx];
+  if (!item || !row) return;
+
+  const hasEdit = Boolean((state.settings.cropEnabled && item.crop) || item.rot !== 0 || item.flipH);
+  row.classList.toggle('has-edit', hasEdit);
+
+  const inp = row.querySelector('.queue-name-input');
+  inp.disabled = state.settings.lockName;
+  if (state.settings.lockName) inp.value = baseOf(item.file.name);
+  else if (document.activeElement !== inp) inp.value = item.name;
+
+  row.querySelector('.queue-ext').textContent = outExt();
+
+  const od = getOrientedDims(item);
+  const d = getOutputDims(item);
+  row.querySelector('.queue-dim-meta').textContent = (od.w && d) ? `${od.w}×${od.h} → ${d.w}×${d.h}` : 'Loading…';
+  row.querySelector('.queue-size-meta').textContent = formatBytes(item.file.size);
+}
+
+function refreshAllQueueRows() {
+  state.files.forEach((_, idx) => refreshQueueRow(idx));
+}
+
+function selectFile(idx) {
+  const item = state.files[idx];
+  if (!item) return;
+  state.activeIdx = idx;
+
+  [...$('queueList').children].forEach((row, i) => row.classList.toggle('active', i === idx));
+
+  if (item.img) {
+    layoutStage();
+    scheduleEstimateAndCompare();
+  }
+}
+
+/* ==========================================================================
+   7. STAGE LAYOUT, CROP ENGINE & LIVE SPLIT COMPARISON
+   ========================================================================== */
+function layoutStage() {
+  const item = state.files[state.activeIdx];
+  if (!item || !item.img) return;
+
+  const vp = $('stageViewport');
+  const vw = vp.clientWidth;
+  const vh = vp.clientHeight;
+  if (vw < 20 || vh < 20) return;
+
+  const isCompare = state.viewMode === 'compare';
+  vp.classList.toggle('compare-mode', isCompare);
+
+  const oriented = renderOrientedCanvas(item.img, item.rot, item.flipH);
+  const useCroppedDisplay = isCompare && state.settings.cropEnabled && item.crop;
+  const srcRect = useCroppedDisplay
+    ? item.crop
+    : { x: 0, y: 0, width: oriented.width, height: oriented.height };
+
+  const pad = 20;
+  const scale = Math.max(0.01, Math.min((vw - pad * 2) / srcRect.width, (vh - pad * 2) / srcRect.height));
+  const dw = Math.max(1, Math.round(srcRect.width * scale));
+  const dh = Math.max(1, Math.round(srcRect.height * scale));
+  const left = Math.round((vw - dw) / 2);
+  const top = Math.round((vh - dh) / 2);
+
+  state.imgBox = { left, top, width: dw, height: dh };
+
+  const frame = $('stageMediaFrame');
+  frame.style.left = left + 'px';
+  frame.style.top = top + 'px';
+  frame.style.width = dw + 'px';
+  frame.style.height = dh + 'px';
+
+  // Render crisp display canvas
+  const dispCanvas = $('stageDisplayCanvas');
+  dispCanvas.width = srcRect.width;
+  dispCanvas.height = srcRect.height;
+  const dctx = dispCanvas.getContext('2d');
+  dctx.clearRect(0, 0, srcRect.width, srcRect.height);
+  dctx.drawImage(oriented, srcRect.x, srcRect.y, srcRect.width, srcRect.height, 0, 0, srcRect.width, srcRect.height);
+
+  if (!isCompare && state.settings.cropEnabled) {
+    $('cropBox').style.display = 'block';
+    if (item.crop) {
+      const kx = dw / oriented.width;
+      const ky = dh / oriented.height;
+      applyCropBoxScreen(
+        left + item.crop.x * kx,
+        top + item.crop.y * ky,
+        item.crop.width * kx,
+        item.crop.height * ky,
+        false
+      );
+    } else {
+      initCropBoxForCurrent();
+    }
+  } else {
+    $('cropBox').style.display = 'none';
+  }
+
+  updateCompareSplitUI();
+  renderLiveWatermarkOverlay();
+}
+
+new ResizeObserver(() => {
+  if (state.files.length > 0 && state.activeIdx >= 0) layoutStage();
+}).observe($('stageViewport'));
+
+function getCropBoxPx(prop) {
+  return parseFloat($('cropBox').style[prop]) || 0;
+}
+
+function applyCropBoxScreen(x, y, w, h, commit = true) {
+  const { left: L, top: T, width: W, height: H } = state.imgBox;
+  const R = L + W, B = T + H;
+  w = clamp(w, 24, W);
+  h = clamp(h, 24, H);
+  x = clamp(x, L, R - w);
+  y = clamp(y, T, B - h);
+
+  const box = $('cropBox');
+  box.style.left = x + 'px';
+  box.style.top = y + 'px';
+  box.style.width = w + 'px';
+  box.style.height = h + 'px';
+
+  const item = state.files[state.activeIdx];
+  if (item && item.img) {
+    const od = getOrientedDims(item);
+    const kx = od.w / W;
+    const ky = od.h / H;
+    if (commit) {
+      item.crop = {
+        x: clamp(Math.round((x - L) * kx), 0, od.w - 1),
+        y: clamp(Math.round((y - T) * ky), 0, od.h - 1),
+        width: clamp(Math.round(w * kx), 1, od.w),
+        height: clamp(Math.round(h * ky), 1, od.h)
+      };
+    }
+    const c = item.crop || { width: od.w, height: od.h };
+    $('cropDimPill').textContent = `${c.width} × ${c.height} px`;
+    refreshQueueRow(state.activeIdx);
+  }
+
+  renderLiveWatermarkOverlay();
+  if (commit) scheduleEstimateAndCompare();
+}
+
+function computeCenteredCrop(w, h, ratio) {
+  let cw = w, ch = h;
+  if (ratio > 0) {
+    if (cw / ch > ratio) { ch = h; cw = Math.round(ch * ratio); }
+    else { cw = w; ch = Math.round(cw / ratio); }
+  }
+  return {
+    x: Math.round((w - cw) / 2),
+    y: Math.round((h - ch) / 2),
+    width: Math.max(1, cw),
+    height: Math.max(1, ch)
+  };
+}
+
+function initCropBoxForCurrent() {
+  if (!state.settings.cropEnabled || !state.imgBox.width) return;
+  const { left: L, top: T, width: W, height: H } = state.imgBox;
+  const r = state.settings.cropRatio;
+  let bw = W, bh = H;
+  if (r > 0) {
+    if (bw / bh > r) { bh = H; bw = bh * r; }
+    else { bw = W; bh = bw / r; }
+  }
+  applyCropBoxScreen(L + (W - bw) / 2, T + (H - bh) / 2, bw, bh, true);
+}
+
+function renderLiveWatermarkOverlay() {
+  const canvas = $('wmPreviewCanvas');
+  const item = state.files[state.activeIdx];
+  if (!state.settings.wmEnabled || state.viewMode === 'compare' || !item || !state.imgBox.width) {
+    canvas.style.display = 'none';
+    return;
+  }
+
+  canvas.style.display = 'block';
+  const useCrop = state.settings.cropEnabled && $('cropBox').style.display !== 'none';
+  const left = useCrop ? getCropBoxPx('left') : state.imgBox.left;
+  const top = useCrop ? getCropBoxPx('top') : state.imgBox.top;
+  const dispW = useCrop ? getCropBoxPx('width') : state.imgBox.width;
+  const dispH = useCrop ? getCropBoxPx('height') : state.imgBox.height;
+
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.style.left = left + 'px';
+  canvas.style.top = top + 'px';
+  canvas.style.width = dispW + 'px';
+  canvas.style.height = dispH + 'px';
+  canvas.width = Math.max(1, Math.round(dispW * dpr));
+  canvas.height = Math.max(1, Math.round(dispH * dpr));
+
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  const outDims = getOutputDims(item) || { w: item.nw || dispW, h: item.nh || dispH };
+  const scaleFactor = (dispW * dpr) / Math.max(1, outDims.w);
+  drawWatermarkOnContext(ctx, canvas.width, canvas.height, scaleFactor);
+}
+
+function updateCompareSplitUI() {
+  if (state.viewMode !== 'compare') return;
+  const pct = clamp(state.compareSplit, 0.02, 0.98) * 100;
+  $('compareEncodedWrap').style.clipPath = `inset(0 0 0 ${pct}%)`;
+  $('compareDivider').style.left = `${pct}%`;
+}
+
+function scheduleEstimateAndCompare() {
+  const item = state.files[state.activeIdx];
+  if (!item || !item.img) return;
+
+  const od = getOrientedDims(item);
+  const out = getOutputDims(item);
+  $('resizeOrigReadout').textContent = `${od.w} × ${od.h} px`;
+  $('resizeOutReadout').textContent = out ? `${out.w} × ${out.h} px` : '—';
+
+  clearTimeout(estimateTimer);
+  const token = ++estimateToken;
+  $('hudSize').textContent = `${formatBytes(item.file.size)} → …`;
+
+  estimateTimer = setTimeout(async () => {
+    try {
+      const c = document.createElement('canvas');
+      const { finalW, finalH } = renderItemToCanvas(c, item.img, item);
+      const q = state.settings.format === 'image/png' ? undefined : state.settings.quality / 100;
+      const blob = await new Promise(res => c.toBlob(res, state.settings.format, q));
+      if (token !== estimateToken || !blob) return;
+
+      // Update Compare Split Encoded Image safely (revoking previous URL)
+      if (state.viewMode === 'compare') {
+        const nextUrl = URL.createObjectURL(blob);
+        const prevUrl = comparePreviewUrl;
+        comparePreviewUrl = nextUrl;
+        $('compareEncodedImg').src = nextUrl;
+        if (prevUrl) setTimeout(() => URL.revokeObjectURL(prevUrl), 500);
+      }
+
+      const origSize = item.file.size;
+      const newSize = blob.size;
+      const pctDiff = origSize > 0 ? Math.round(((newSize - origSize) / origSize) * 100) : 0;
+      const fillPct = origSize > 0 ? clamp((newSize / origSize) * 100, 3, 100) : 50;
+
+      $('hudSize').textContent = `${formatBytes(origSize)} → ${formatBytes(newSize)}`;
+      $('hudRes').textContent = `${finalW} × ${finalH} px`;
+
+      [$('hudSavings'), $('tabSavings')].forEach(el => {
+        if (origSize > 0) {
+          el.style.display = 'inline-block';
+          el.textContent = pctDiff <= 0 ? `${pctDiff}%` : `+${pctDiff}%`;
+          el.className = 'savings-badge ' + (pctDiff <= 0 ? 'good' : 'warn');
+        } else {
+          el.style.display = 'none';
+        }
+      });
+
+      const fmtName = state.settings.format.replace('image/', '').toUpperCase();
+      const qLabel = state.settings.format === 'image/png' ? 'Lossless' : `${state.settings.quality}%`;
+      $('tabSizeBig').textContent = formatBytes(newSize);
+      $('tabSizeSub').textContent = `${finalW} × ${finalH} px, ${fmtName} ${qLabel}`;
+      $('tabFillBar').style.width = `${fillPct}%`;
+
+      $('exportBtnSize').style.display = 'inline-block';
+      $('exportBtnSize').textContent = state.files.length === 1
+        ? formatBytes(newSize)
+        : `~${formatBytes(newSize * state.files.length)}`;
+    } catch (err) {
+      if (token === estimateToken) $('hudSize').textContent = '—';
+    }
+  }, 120);
+}
+
+/* ==========================================================================
+   8. MASTER UI SYNCHRONIZATION
+   ========================================================================== */
+function syncUI() {
+  const s = state.settings;
+
+  // Theme
+  document.documentElement.setAttribute('data-theme', state.theme);
+  $('themeIconSun').style.display = state.theme === 'dark' ? 'block' : 'none';
+  $('themeIconMoon').style.display = state.theme === 'light' ? 'block' : 'none';
+
+  // Zero-state vs Workbench
+  const hasFiles = state.files.length > 0;
+  $('heroStage').classList.toggle('hidden', hasFiles);
+  $('workbench').classList.toggle('hidden', !hasFiles);
+  $('topAddBtn').style.display = hasFiles ? 'inline-flex' : 'none';
+  $('mobileExportBar').classList.toggle('hidden', !hasFiles);
+
+  // Export CTA
+  const disableExport = !hasFiles || state.isExporting;
+  $('exportBtn').disabled = disableExport;
+  $('mobileExportBtn').disabled = disableExport;
+  let ctaLabel = 'Export image';
+  if (state.files.length > 1 && s.bundleZip) ctaLabel = `Export ${state.files.length} as ZIP`;
+  else if (state.files.length > 1) ctaLabel = `Export ${state.files.length} images`;
+  $('exportBtnLabel').textContent = ctaLabel;
+  $('mobileExportLabel').textContent = ctaLabel;
+  if (!hasFiles) $('exportBtnSize').style.display = 'none';
+
+  // Stage Toolbar
+  $('cropToggle').checked = s.cropEnabled;
+  $('cropControlsWrap').classList.toggle('disabled', !s.cropEnabled || state.viewMode === 'compare');
+  $('cropBox').classList.toggle('free', s.cropRatio === 0);
+  $('ratioStrip').querySelectorAll('button').forEach(b => {
+    b.classList.toggle('active', Math.abs(parseFloat(b.dataset.ratio) - s.cropRatio) < 0.001);
+  });
+  $('anchorModeSeg').querySelectorAll('button').forEach(b => {
+    b.classList.toggle('active', b.dataset.mode === s.anchorMode);
+  });
+  $('viewModeSeg').querySelectorAll('button').forEach(b => {
+    b.classList.toggle('active', b.dataset.view === state.viewMode);
+  });
+  $('peekOriginalBtn').style.display = state.viewMode === 'edit' ? 'inline-flex' : 'none';
+
+  // Tab 1: Resize
+  $('scaleModeSeg').querySelectorAll('button').forEach(b => {
+    b.classList.toggle('active', b.dataset.mode === s.scaleMode);
+  });
+  const isOrig = s.scaleMode === 'original';
+  $('scaleInputsWrap').style.opacity = isOrig ? '0.42' : '1';
+  $('scaleInputsWrap').style.pointerEvents = isOrig ? 'none' : 'auto';
+  $('targetDimLabel').textContent = s.scaleMode === 'height' ? 'Target height (px)' : 'Target width (px)';
+  if (document.activeElement !== $('targetDimInput')) $('targetDimInput').value = s.targetDim;
+  $('preventUpscale').checked = s.preventUpscale;
+  $('dimPresets').querySelectorAll('button').forEach(b => {
+    b.disabled = isOrig;
+    b.classList.toggle('active', !isOrig && Number(b.dataset.val) === Number(s.targetDim));
+  });
+
+  // Tab 2: Format
+  const isPNG = s.format === 'image/png';
+  $('formatGrid').querySelectorAll('button').forEach(b => {
+    b.classList.toggle('active', b.dataset.format === s.format);
+  });
+  $('presetSeg').querySelectorAll('button').forEach(b => {
+    b.disabled = isPNG;
+    b.classList.toggle('active', !isPNG && b.dataset.level === s.compressionLevel);
+  });
+  $('qualitySlider').disabled = isPNG;
+  $('qualitySlider').value = s.quality;
+  $('qualityVal').textContent = isPNG ? 'Lossless' : `${s.quality}%`;
+  if (isPNG) $('formatNote').textContent = 'PNG is lossless and preserves full alpha transparency.';
+  else if (s.format === 'image/jpeg') $('formatNote').textContent = 'JPG offers universal compatibility; transparent areas fill with white.';
+  else $('formatNote').textContent = 'WEBP achieves smaller file sizes with crisp quality and alpha transparency.';
+
+  const fmtLabel = s.format.replace('image/', '').toUpperCase();
+  $('hudFmt').textContent = isPNG ? 'PNG Lossless' : `${fmtLabel} ${s.quality}%`;
+
+  // Tab 3: Watermark
+  $('wmTabBtn').classList.toggle('has-indicator', s.wmEnabled);
+  $('wmToggle').checked = s.wmEnabled;
+  $('wmBody').classList.toggle('disabled', !s.wmEnabled);
+  $('wmTypeSeg').querySelectorAll('button').forEach(b => {
+    b.classList.toggle('active', b.dataset.type === s.wmType);
+  });
+  $('wmTextGroup').style.display = s.wmType === 'text' ? 'flex' : 'none';
+  $('wmImageGroup').style.display = s.wmType === 'image' ? 'flex' : 'none';
+  if (document.activeElement !== $('wmTextInput')) $('wmTextInput').value = s.wmText;
+  $('wmFontSelect').value = s.wmFont;
+  $('wmColorInput').value = s.wmColor;
+  $('wmSizeSlider').value = clamp(s.wmSize, 8, 400);
+  if (document.activeElement !== $('wmSizeInput')) $('wmSizeInput').value = s.wmSize;
+  $('wmOpacitySlider').value = s.wmOpacity;
+  $('wmOpacityVal').textContent = `${s.wmOpacity}%`;
+
+  const isPattern = s.wmPos === 'pattern';
+  $('wmAnchorGrid').querySelectorAll('button').forEach(b => {
+    b.classList.toggle('active', !isPattern && b.dataset.pos === s.wmPos);
+  });
+  $('tiledPatternBtn').classList.toggle('active', isPattern);
+  $('patternOptionsWrap').style.display = isPattern ? 'flex' : 'none';
+  $('wmSpacingSlider').value = s.wmSpacing;
+  $('wmSpacingVal').textContent = `${s.wmSpacing} px`;
+  $('wmAngleSlider').value = s.wmAngle;
+  $('wmAngleVal').textContent = `${s.wmAngle}°`;
+
+  // Tab 4: Export
+  $('lockNameToggle').checked = s.lockName;
+  $('appendDimsToggle').checked = s.appendDims;
+  $('saveOriginalToggle').checked = s.saveOriginal;
+  $('bundleZipToggle').checked = s.bundleZip;
+  $('mobileZipToggle').checked = s.bundleZip;
+  $('zipNameWrap').style.display = s.bundleZip ? 'flex' : 'none';
+  if (document.activeElement !== $('zipNameInput')) $('zipNameInput').value = s.zipName;
+}
+
+/* ==========================================================================
+   9. BATCH EXPORT ENGINE
+   ========================================================================== */
+function triggerDownload(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+async function runExport() {
+  if (!state.files.length || state.isExporting) return;
+  state.isExporting = true;
+  syncUI();
+
+  const track = $('exportProgressTrack');
+  const fill = $('exportProgressFill');
+  const statusEl = $('exportStatusInline');
+  track.classList.add('show');
+  statusEl.classList.add('show');
+  fill.style.width = '4%';
+
+  const useZip = state.files.length > 1 && state.settings.bundleZip;
+  const zipEntries = [];
+  const usedNames = new Set();
+
+  try {
+    for (let i = 0; i < state.files.length; i++) {
+      const item = state.files[i];
+      statusEl.textContent = `Exporting ${i + 1} of ${state.files.length}`;
+
+      if (!item.img) {
+        item.img = await new Promise((res, rej) => {
+          const im = new Image();
+          im.onload = () => res(im);
+          im.onerror = rej;
+          im.src = item.url;
+        });
+        item.nw = item.img.naturalWidth;
+        item.nh = item.img.naturalHeight;
+      }
+
+      const canvas = document.createElement('canvas');
+      const { finalW, finalH } = renderItemToCanvas(canvas, item.img, item);
+      const q = state.settings.format === 'image/png' ? undefined : state.settings.quality / 100;
+      const blob = await new Promise(res => canvas.toBlob(res, state.settings.format, q));
+
+      const rawBase = state.settings.lockName ? baseOf(item.file.name) : item.name;
+      const safeBase = cleanName(rawBase, baseOf(item.file.name));
+      const dimSuffix = state.settings.appendDims ? `_${finalW}x${finalH}` : '';
+      let finalBase = `${safeBase}${dimSuffix}`;
+      let dup = 2;
+      const root = finalBase;
+      while (usedNames.has(finalBase.toLowerCase())) finalBase = `${root}-${dup++}`;
+      usedNames.add(finalBase.toLowerCase());
+
+      const outFilename = finalBase + outExt();
+      const origFilename = `${safeBase}-original${extOfOrig(item.file)}`;
+
+      if (useZip) {
+        zipEntries.push({ name: outFilename, data: new Uint8Array(await blob.arrayBuffer()) });
+        if (state.settings.saveOriginal) {
+          zipEntries.push({ name: origFilename, data: new Uint8Array(await item.file.arrayBuffer()) });
+        }
+      } else {
+        triggerDownload(blob, outFilename);
+        if (state.settings.saveOriginal) {
+          await wait(180);
+          triggerDownload(item.file, origFilename);
+        }
+        if (state.files.length > 1) await wait(220);
+      }
+
+      fill.style.width = `${Math.round(((i + 1) / state.files.length) * 100)}%`;
+    }
+
+    if (useZip && zipEntries.length > 0) {
+      statusEl.textContent = 'Building ZIP archive…';
+      await wait(50);
+      const zipBlob = buildZipBlob(zipEntries);
+      const zipBase = cleanName(state.settings.zipName.replace(/\.zip$/i, ''), 'batch-studio');
+      triggerDownload(zipBlob, `${zipBase}.zip`);
+      showSnackbar(`Saved ${zipBase}.zip (${state.files.length} images)`);
+    } else {
+      showSnackbar(`Exported ${state.files.length} ${state.files.length === 1 ? 'image' : 'images'}`);
+    }
+  } catch (err) {
+    console.error(err);
+    showSnackbar('Export failed. Please try again.');
+  } finally {
+    state.isExporting = false;
+    syncUI();
+    setTimeout(() => {
+      track.classList.remove('show');
+      statusEl.classList.remove('show');
+      fill.style.width = '0%';
+    }, 600);
+  }
+}
+
+/* ==========================================================================
+   10. PROCEDURAL SAMPLE IMAGE GENERATOR (1600×1066)
+   ========================================================================== */
+function loadSampleImage() {
+  const c = document.createElement('canvas');
+  c.width = 1600;
+  c.height = 1066;
+  const ctx = c.getContext('2d');
+
+  const sky = ctx.createLinearGradient(0, 0, 0, c.height);
+  sky.addColorStop(0, '#102542');
+  sky.addColorStop(0.45, '#2b5876');
+  sky.addColorStop(0.76, '#e07a5f');
+  sky.addColorStop(1, '#f2cc8f');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, c.width, c.height);
+
+  const sun = ctx.createRadialGradient(1140, 390, 18, 1140, 390, 320);
+  sun.addColorStop(0, 'rgba(255,248,225,0.95)');
+  sun.addColorStop(0.35, 'rgba(255,215,140,0.42)');
+  sun.addColorStop(1, 'rgba(255,190,100,0)');
+  ctx.fillStyle = sun;
+  ctx.fillRect(0, 0, c.width, c.height);
+
+  const drawRidge = (pts, color) => {
+    ctx.beginPath();
+    ctx.moveTo(0, c.height);
+    pts.forEach(([x, y]) => ctx.lineTo(x, y));
+    ctx.lineTo(c.width, c.height);
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+  };
+  drawRidge([[0, 670], [290, 480], [620, 610], [950, 420], [1310, 570], [1600, 460]], '#263849');
+  drawRidge([[0, 780], [360, 610], [720, 740], [1080, 560], [1420, 700], [1600, 640]], '#1a2634');
+  drawRidge([[0, 890], [460, 760], [880, 860], [1340, 730], [1600, 820]], '#0f1722');
+
+  c.toBlob(blob => {
+    if (!blob) return;
+    addFiles([new File([blob], 'alpine-dusk-sample.jpg', { type: 'image/jpeg' })], 'Loaded sample');
+  }, 'image/jpeg', 0.92);
+}
+
+/* ==========================================================================
+   11. EVENT LISTENERS
+   ========================================================================== */
+// File pickers
+const openPicker = () => $('fileInput').click();
+$('topAddBtn').addEventListener('click', openPicker);
+$('queueAddBtn').addEventListener('click', openPicker);
+$('heroBrowseBtn').addEventListener('click', e => { e.stopPropagation(); openPicker(); });
+$('heroSampleBtn').addEventListener('click', e => { e.stopPropagation(); loadSampleImage(); });
+$('heroDropzone').addEventListener('click', e => { if (!e.target.closest('button')) openPicker(); });
+$('heroDropzone').addEventListener('keydown', e => {
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPicker(); }
+});
+$('fileInput').addEventListener('change', e => {
+  if (e.target.files.length) {
+    addFiles(e.target.files, 'Added');
+    e.target.value = '';
+  }
+});
+$('queueClearBtn').addEventListener('click', clearQueue);
+
+// Theme & Export
+$('themeToggleBtn').addEventListener('click', () => {
+  state.theme = state.theme === 'light' ? 'dark' : 'light';
+  syncUI();
+  saveSettings();
+});
+$('exportBtn').addEventListener('click', runExport);
+$('mobileExportBtn').addEventListener('click', runExport);
+
+// Inspector Tabs
+document.querySelectorAll('.inspector-tabs .tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const target = btn.dataset.tab;
+    document.querySelectorAll('.inspector-tabs .tab-btn').forEach(b => {
+      const act = b === btn;
+      b.classList.toggle('active', act);
+      b.setAttribute('aria-selected', String(act));
+    });
+    document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.id === `tab-${target}`));
+  });
+});
+
+// Stage Toolbar: Crop & Transform & View Mode
+$('cropToggle').addEventListener('change', () => {
+  state.settings.cropEnabled = $('cropToggle').checked;
+  syncUI();
+  saveSettings();
+  layoutStage();
+  refreshAllQueueRows();
+  scheduleEstimateAndCompare();
+});
+
+$('ratioStrip').querySelectorAll('button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    state.settings.cropRatio = parseFloat(btn.dataset.ratio) || 0;
+    syncUI();
+    initCropBoxForCurrent();
+    saveSettings();
+  });
+});
+
+$('anchorModeSeg').querySelectorAll('button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    state.settings.anchorMode = btn.dataset.mode;
+    syncUI();
+    saveSettings();
+  });
+});
+
+$('centerCropBtn').addEventListener('click', () => {
+  if (!state.settings.cropEnabled) return;
+  const w = getCropBoxPx('width'), h = getCropBoxPx('height');
+  const { left: L, top: T, width: W, height: H } = state.imgBox;
+  applyCropBoxScreen(L + (W - w) / 2, T + (H - h) / 2, w, h, true);
+});
+
+$('resetCropBtn').addEventListener('click', () => {
+  if (!state.settings.cropEnabled) return;
+  initCropBoxForCurrent();
+});
+
+$('applyCropAllBtn').addEventListener('click', () => {
+  if (!state.settings.cropEnabled || !state.files.length) return;
+  state.files.forEach((item, i) => {
+    const od = getOrientedDims(item);
+    if (od.w && od.h) {
+      item.crop = computeCenteredCrop(od.w, od.h, state.settings.cropRatio);
+      refreshQueueRow(i);
+    }
+  });
+  layoutStage();
+  scheduleEstimateAndCompare();
+  const label = $('ratioStrip').querySelector('.active')?.textContent || 'ratio';
+  showSnackbar(`Applied ${label} crop to all ${state.files.length} images`);
+});
+
+function applyTransform(fn) {
+  const item = state.files[state.activeIdx];
+  if (!item) return;
+  fn(item);
+  item.crop = null; // Reset crop cleanly on orientation change
+  layoutStage();
+  refreshQueueRow(state.activeIdx);
+  scheduleEstimateAndCompare();
+}
+$('rotLeftBtn').addEventListener('click', () => applyTransform(it => { it.rot = (it.rot + 270) % 360; }));
+$('rotRightBtn').addEventListener('click', () => applyTransform(it => { it.rot = (it.rot + 90) % 360; }));
+$('flipHBtn').addEventListener('click', () => applyTransform(it => { it.flipH = !it.flipH; }));
+
+$('viewModeSeg').querySelectorAll('button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    state.viewMode = btn.dataset.view;
+    syncUI();
+    layoutStage();
+    scheduleEstimateAndCompare();
+  });
+});
+
+// Hold to Peek Original
+const startPeek = () => $('stageViewport').classList.add('peeking');
+const stopPeek = () => $('stageViewport').classList.remove('peeking');
+$('peekOriginalBtn').addEventListener('pointerdown', startPeek);
+$('peekOriginalBtn').addEventListener('pointerup', stopPeek);
+$('peekOriginalBtn').addEventListener('pointerleave', stopPeek);
+$('peekOriginalBtn').addEventListener('pointercancel', stopPeek);
+
+// Crop Box & Split Divider Pointer Events
+$('cropBox').addEventListener('pointerdown', e => {
+  if (!state.settings.cropEnabled || state.viewMode !== 'edit') return;
+  e.preventDefault();
+  e.stopPropagation();
+  const handle = e.target.closest('.handle');
+  const left = getCropBoxPx('left'), top = getCropBoxPx('top');
+  const w = getCropBoxPx('width'), h = getCropBoxPx('height');
+  cropDrag = {
+    mode: handle ? handle.classList[1] : 'move',
+    startX: e.clientX, startY: e.clientY,
+    left, top, w, h,
+    cx: left + w / 2, cy: top + h / 2
+  };
+  $('cropBox').classList.add('dragging');
+});
+
+$('compareDivider').addEventListener('pointerdown', e => {
+  e.preventDefault();
+  e.stopPropagation();
+  compareDragging = true;
+});
+
+document.addEventListener('pointermove', e => {
+  if (compareDragging) {
+    const rect = $('stageMediaFrame').getBoundingClientRect();
+    if (rect.width > 0) {
+      state.compareSplit = clamp((e.clientX - rect.left) / rect.width, 0.02, 0.98);
+      updateCompareSplitUI();
+    }
+    return;
+  }
+
+  if (!cropDrag || !state.settings.cropEnabled) return;
+  const dx = e.clientX - cropDrag.startX;
+  const dy = e.clientY - cropDrag.startY;
+  const { left: L, top: T, width: W, height: H } = state.imgBox;
+  const R = L + W, B = T + H, MIN = 24;
+
+  if (cropDrag.mode === 'move') {
+    applyCropBoxScreen(cropDrag.left + dx, cropDrag.top + dy, cropDrag.w, cropDrag.h, true);
+    return;
+  }
+
+  const m = cropDrag.mode;
+  const sx = m.includes('e') ? 1 : m.includes('w') ? -1 : 0;
+  const sy = m.includes('s') ? 1 : m.includes('n') ? -1 : 0;
+  const r = state.settings.cropRatio;
+  let x = cropDrag.left, y = cropDrag.top, w = cropDrag.w, h = cropDrag.h;
+
+  if (state.settings.anchorMode === 'symmetric') {
+    const cx = cropDrag.cx, cy = cropDrag.cy;
+    const maxW = 2 * Math.min(cx - L, R - cx);
+    const maxH = 2 * Math.min(cy - T, B - cy);
+    if (sx !== 0) {
+      const mx = (sx > 0 ? cropDrag.left + cropDrag.w : cropDrag.left) + dx;
+      w = Math.max(MIN, 2 * Math.abs(mx - cx));
+    }
+    if (sy !== 0) {
+      const my = (sy > 0 ? cropDrag.top + cropDrag.h : cropDrag.top) + dy;
+      h = Math.max(MIN, 2 * Math.abs(my - cy));
+    }
+    if (r > 0) {
+      w = Math.min(Math.max(w, h * r), maxW, maxH * r);
+      h = w / r;
+    } else {
+      w = Math.min(w, maxW);
+      h = Math.min(h, maxH);
+    }
+    x = cx - w / 2;
+    y = cy - h / 2;
+  } else {
+    const ax = sx > 0 ? cropDrag.left : cropDrag.left + cropDrag.w;
+    const ay = sy > 0 ? cropDrag.top : cropDrag.top + cropDrag.h;
+    if (sx !== 0) {
+      const mx = (sx > 0 ? cropDrag.left + cropDrag.w : cropDrag.left) + dx;
+      w = Math.max(MIN, (mx - ax) * sx);
+    }
+    if (sy !== 0) {
+      const my = (sy > 0 ? cropDrag.top + cropDrag.h : cropDrag.top) + dy;
+      h = Math.max(MIN, (my - ay) * sy);
+    }
+    const maxW = sx > 0 ? R - ax : sx < 0 ? ax - L : W;
+    const maxH = sy > 0 ? B - ay : sy < 0 ? ay - T : H;
+    if (r > 0) {
+      w = Math.min(Math.max(w, h * r), maxW, maxH * r);
+      h = w / r;
+    } else {
+      w = Math.min(w, maxW);
+      h = Math.min(h, maxH);
+    }
+    if (sx !== 0) x = sx > 0 ? ax : ax - w;
+    if (sy !== 0) y = sy > 0 ? ay : ay - h;
+  }
+  applyCropBoxScreen(x, y, w, h, true);
+});
+
+document.addEventListener('pointerup', () => {
+  if (cropDrag) {
+    cropDrag = null;
+    $('cropBox').classList.remove('dragging');
+  }
+  compareDragging = false;
+});
+
+// Inspector Tab 1: Resize
+$('scaleModeSeg').querySelectorAll('button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    state.settings.scaleMode = btn.dataset.mode;
+    syncUI(); saveSettings(); refreshAllQueueRows(); renderLiveWatermarkOverlay(); scheduleEstimateAndCompare();
+  });
+});
+$('targetDimInput').addEventListener('input', () => {
+  const v = parseInt($('targetDimInput').value, 10);
+  if (v >= 16) {
+    state.settings.targetDim = v;
+    syncUI(); saveSettings(); refreshAllQueueRows(); renderLiveWatermarkOverlay(); scheduleEstimateAndCompare();
+  }
+});
+$('dimPresets').querySelectorAll('button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    state.settings.targetDim = parseInt(btn.dataset.val, 10);
+    syncUI(); saveSettings(); refreshAllQueueRows(); renderLiveWatermarkOverlay(); scheduleEstimateAndCompare();
+  });
+});
+$('preventUpscale').addEventListener('change', () => {
+  state.settings.preventUpscale = $('preventUpscale').checked;
+  saveSettings(); refreshAllQueueRows(); renderLiveWatermarkOverlay(); scheduleEstimateAndCompare();
+});
+
+// Inspector Tab 2: Format
+$('formatGrid').querySelectorAll('button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    state.settings.format = btn.dataset.format;
+    if (state.settings.format !== 'image/png' && state.settings.compressionLevel !== 'custom') {
+      const k = state.settings.format === 'image/jpeg' ? 'jpg' : 'webp';
+      state.settings.quality = COMPRESSION_PROFILES[state.settings.compressionLevel][k];
+    }
+    syncUI(); saveSettings(); refreshAllQueueRows(); scheduleEstimateAndCompare();
+  });
+});
+$('presetSeg').querySelectorAll('button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    if (state.settings.format === 'image/png') return;
+    state.settings.compressionLevel = btn.dataset.level;
+    const k = state.settings.format === 'image/jpeg' ? 'jpg' : 'webp';
+    state.settings.quality = COMPRESSION_PROFILES[state.settings.compressionLevel][k];
+    syncUI(); saveSettings(); scheduleEstimateAndCompare();
+  });
+});
+$('qualitySlider').addEventListener('input', () => {
+  if (state.settings.format === 'image/png') return;
+  state.settings.quality = parseInt($('qualitySlider').value, 10);
+  state.settings.compressionLevel = 'custom';
+  syncUI(); saveSettings(); scheduleEstimateAndCompare();
+});
+
+// Inspector Tab 3: Watermark
+function onWatermarkChange() {
+  saveSettings();
+  renderLiveWatermarkOverlay();
+  scheduleEstimateAndCompare();
+}
+$('wmToggle').addEventListener('change', () => { state.settings.wmEnabled = $('wmToggle').checked; syncUI(); onWatermarkChange(); });
+$('wmTypeSeg').querySelectorAll('button').forEach(btn => {
+  btn.addEventListener('click', () => { state.settings.wmType = btn.dataset.type; syncUI(); onWatermarkChange(); });
+});
+$('wmTextInput').addEventListener('input', () => { state.settings.wmText = $('wmTextInput').value; onWatermarkChange(); });
+$('wmFontSelect').addEventListener('change', () => { state.settings.wmFont = $('wmFontSelect').value; onWatermarkChange(); });
+$('wmColorInput').addEventListener('input', () => { state.settings.wmColor = $('wmColorInput').value; onWatermarkChange(); });
+document.querySelectorAll('.swatch').forEach(sw => {
+  sw.addEventListener('click', () => {
+    state.settings.wmColor = sw.dataset.color;
+    $('wmColorInput').value = state.settings.wmColor;
+    onWatermarkChange();
+  });
+});
+$('wmLogoBtn').addEventListener('click', () => $('wmLogoInput').click());
+$('wmLogoInput').addEventListener('change', e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = ev => {
+    const im = new Image();
+    im.onload = () => {
+      state.wmLogoImg = im;
+      state.wmLogoName = f.name;
+      $('wmLogoName').textContent = f.name;
+      $('wmLogoClearBtn').style.display = 'inline-flex';
+      onWatermarkChange();
+    };
+    im.src = ev.target.result;
+  };
+  r.readAsDataURL(f);
+  $('wmLogoInput').value = '';
+});
+$('wmLogoClearBtn').addEventListener('click', () => {
+  state.wmLogoImg = null;
+  state.wmLogoName = '';
+  $('wmLogoName').textContent = 'No logo selected';
+  $('wmLogoClearBtn').style.display = 'none';
+  onWatermarkChange();
+});
+$('wmSizeSlider').addEventListener('input', () => {
+  state.settings.wmSize = parseInt($('wmSizeSlider').value, 10);
+  $('wmSizeInput').value = state.settings.wmSize;
+  onWatermarkChange();
+});
+$('wmSizeInput').addEventListener('input', () => {
+  const v = parseInt($('wmSizeInput').value, 10);
+  if (v >= 8) {
+    state.settings.wmSize = clamp(v, 8, 400);
+    $('wmSizeSlider').value = state.settings.wmSize;
+    onWatermarkChange();
+  }
+});
+$('wmOpacitySlider').addEventListener('input', () => {
+  state.settings.wmOpacity = parseInt($('wmOpacitySlider').value, 10);
+  $('wmOpacityVal').textContent = `${state.settings.wmOpacity}%`;
+  onWatermarkChange();
+});
+$('wmAnchorGrid').querySelectorAll('button').forEach(btn => {
+  btn.addEventListener('click', () => { state.settings.wmPos = btn.dataset.pos; syncUI(); onWatermarkChange(); });
+});
+$('tiledPatternBtn').addEventListener('click', () => {
+  state.settings.wmPos = state.settings.wmPos === 'pattern' ? 'center' : 'pattern';
+  syncUI(); onWatermarkChange();
+});
+$('wmSpacingSlider').addEventListener('input', () => {
+  state.settings.wmSpacing = parseInt($('wmSpacingSlider').value, 10);
+  $('wmSpacingVal').textContent = `${state.settings.wmSpacing} px`;
+  onWatermarkChange();
+});
+$('wmAngleSlider').addEventListener('input', () => {
+  state.settings.wmAngle = parseInt($('wmAngleSlider').value, 10);
+  $('wmAngleVal').textContent = `${state.settings.wmAngle}°`;
+  onWatermarkChange();
+});
+
+// Inspector Tab 4: Export
+$('lockNameToggle').addEventListener('change', () => {
+  state.settings.lockName = $('lockNameToggle').checked;
+  saveSettings();
+  refreshAllQueueRows();
+});
+$('appendDimsToggle').addEventListener('change', () => {
+  state.settings.appendDims = $('appendDimsToggle').checked;
+  saveSettings();
+});
+$('saveOriginalToggle').addEventListener('change', () => {
+  state.settings.saveOriginal = $('saveOriginalToggle').checked;
+  saveSettings();
+});
+[$('bundleZipToggle'), $('mobileZipToggle')].forEach(el => {
+  el.addEventListener('change', () => {
+    state.settings.bundleZip = el.checked;
+    syncUI();
+    saveSettings();
+  });
+});
+$('zipNameInput').addEventListener('input', () => {
+  state.settings.zipName = $('zipNameInput').value;
+  saveSettings();
+});
+$('resetSettingsBtn').addEventListener('click', () => {
+  const prevSettings = { ...state.settings };
+  state.settings = defaultSettings();
+  syncUI();
+  saveSettings();
+  layoutStage();
+  refreshAllQueueRows();
+  scheduleEstimateAndCompare();
+
+  showSnackbar('Settings reset to defaults', {
+    onUndo: () => {
+      state.settings = prevSettings;
+      syncUI();
+      saveSettings();
+      layoutStage();
+      refreshAllQueueRows();
+      scheduleEstimateAndCompare();
+    }
+  });
+});
+
+// Global Drag & Drop
+let dragDepth = 0;
+window.addEventListener('dragenter', e => { e.preventDefault(); dragDepth++; $('globalDrop').classList.add('show'); });
+window.addEventListener('dragover', e => { e.preventDefault(); });
+window.addEventListener('dragleave', e => {
+  e.preventDefault();
+  dragDepth = Math.max(0, dragDepth - 1);
+  if (dragDepth === 0) $('globalDrop').classList.remove('show');
+});
+window.addEventListener('drop', e => {
+  e.preventDefault();
+  dragDepth = 0;
+  $('globalDrop').classList.remove('show');
+  if (e.dataTransfer && e.dataTransfer.files.length) addFiles(e.dataTransfer.files, 'Added');
+});
+
+// Global Clipboard Paste (Ctrl+V / Cmd+V)
+window.addEventListener('paste', e => {
+  const items = e.clipboardData && e.clipboardData.items;
+  if (!items) return;
+  const pasted = [];
+  for (const it of items) {
+    if (it.type.startsWith('image/')) {
+      const f = it.getAsFile();
+      if (f) {
+        const ext = f.type.split('/')[1] || 'png';
+        pasted.push(new File([f], `pasted-${Date.now()}.${ext}`, { type: f.type }));
+      }
+    }
+  }
+  if (pasted.length) addFiles(pasted, 'Pasted');
+});
+
+// Keyboard ArrowUp / ArrowDown Queue Navigation
+document.addEventListener('keydown', e => {
+  const tag = document.activeElement && document.activeElement.tagName;
+  if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || !state.files.length) return;
+  if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    selectFile((state.activeIdx + 1) % state.files.length);
+  } else if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    selectFile((state.activeIdx - 1 + state.files.length) % state.files.length);
+  }
+});
+
+/* ==========================================================================
+   12. BOOTSTRAP
+   ========================================================================== */
+loadSettings();
+syncUI();
+</script>
+</body>
+</html>
