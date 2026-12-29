@@ -1,32 +1,51 @@
 # Batch Image Studio Pro
 
-A standalone, zero-dependency, 100% offline client-side image studio for batch cropping, resizing, watermarking, and compression.
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Launch_Studio-1a73e8?style=for-the-badge)](https://brouzb.github.io/batch-image-studio-pro/)
+[![Release](https://img.shields.io/github/v/release/brouzb/batch-image-studio-pro?style=for-the-badge&color=0f766e)](https://github.com/brouzb/batch-image-studio-pro/releases/latest)
+[![Offline Audit](https://img.shields.io/github/actions/workflow/status/brouzb/batch-image-studio-pro/offline-audit.yml?style=for-the-badge&label=Offline%20Audit)](https://github.com/brouzb/batch-image-studio-pro/actions)
+[![License: MIT](https://img.shields.io/badge/License-MIT-64748b?style=for-the-badge)](LICENSE)
 
-## Architecture & Principles
+A standalone, zero-dependency, **100% offline** browser studio for batch cropping, resizing, watermarking, and real-time compression comparison. Every pixel is processed locally in browser memory—nothing is ever uploaded.
 
-- **Single-File Portable App:** Runs directly from `index.html` in any modern desktop or mobile browser—no build step, server, or external CDN required.
-- **Privacy First:** Every canvas operation, compression pass (`canvas.toBlob`), and ZIP packaging step executes locally in browser memory.
-- **Non-Destructive Workflow:** Original files stay untouched; queue removal, clear-all, and setting resets are protected by a 5-second Undo banner.
+**[Open Live Studio →](https://brouzb.github.io/batch-image-studio-pro/)** · **[Download Single-File HTML →](https://github.com/brouzb/batch-image-studio-pro/releases/latest)**
 
-## Core Capabilities
+---
 
-| Module | Features |
+## Highlights
+
+- **Single-File Portability:** Entire application lives in `index.html` with zero external scripts, fonts, or CDNs (verified automatically by CI).
+- **Real Compression Split View:** Before/After slider renders the actual encoded output (`WEBP`, `JPG`, `PNG`) beside the original so you inspect real artifacts and exact byte savings before saving.
+- **Fast Batch Workflow:** Drag-and-drop append, `Ctrl+V` clipboard paste, `Apply to All` crop ratios, `±90°` rotate & horizontal flip, and a pure-JS offline `.zip` packager (UTF-8 filenames + IEEE CRC32).
+- **Non-Destructive & Safe:** Original files remain untouched; destructive actions (item removal, clear queue, reset) are protected by a 5-second Undo banner.
+
+## Feature Matrix
+
+| Module | Capabilities |
 | :--- | :--- |
-| **Queue & Input** | Drag-and-drop append, clipboard paste (`Ctrl+V`), keyboard navigation (`↑` / `↓`), inline filename editing, per-item removal |
-| **Transform & Crop** | Non-destructive crop toggle, aspect ratio presets, symmetric/edge anchor modes, `Apply to All`, `-90°` / `+90°` rotate & horizontal flip |
-| **Live Comparison** | Squoosh-style split comparison rendering the actual encoded output (`WEBP`, `JPG`, `PNG`) beside the source image |
-| **Resize & Scaling** | Target width, target height, or original resolution with `Prevent upscaling` protection |
-| **Watermark Engine** | Live high-DPI preview for text or image logos, 3×3 anchor placement, and angled tiled grid pattern |
-| **Offline Export** | Single file download or pure-JS ZIP archive (`STORE` + IEEE CRC32 + UTF-8 filenames) with custom naming |
+| **Queue & Input** | Drag-and-drop append, `Ctrl+V` clipboard paste, inline filename editing, per-item metadata, remove/clear with 5s Undo |
+| **Crop & Transform** | Non-destructive crop toggle, rule-of-thirds overlay, aspect ratio presets, edge/symmetric anchors, `Apply to All`, `±90°` rotate & horizontal flip |
+| **Compare & Themes** | Real-time Before/After split slider powered by `canvas.toBlob` + Light & Dark Studio themes |
+| **Resize & Scaling** | Scale by Width, Height, or Original resolution with `Prevent upscaling` protection |
+| **Watermark Studio** | Live high-DPI preview for text or logo watermarks, 3×3 anchor grid, and configurable diagonal tiled pattern |
+| **Export & Naming** | `WEBP`, `JPG`, `PNG` presets + custom quality, optional `_WxH` suffix, filename lock, untouched original copy, and built-in offline `.zip` export |
 
-## Local Usage
+## Keyboard Shortcuts
 
-1. Download the standalone `BatchImageStudioPro.html` from the latest **GitHub Release** (or clone this repository).
-2. Double-click `index.html` to launch locally in your browser.
-3. Drop images or paste screenshots directly into the studio.
+| Shortcut | Action |
+| :--- | :--- |
+| `Ctrl` + `V` / `Cmd` + `V` | Paste image directly from clipboard into the queue |
+| `↑` / `↓` | Switch to previous / next image in the queue |
+| `Enter` / `Escape` | Confirm or dismiss modals |
 
-## Release Workflow
+## Offline Usage
 
-Every push to `main` or version tag (`v*.*.*`) triggers `.github/workflows/offline-audit.yml` to verify:
-- Zero external `<script>` or stylesheet dependencies
-- Valid inline JavaScript syntax across all script blocks
+1. Launch directly from **[GitHub Pages](https://brouzb.github.io/batch-image-studio-pro/)** (all processing stays in your browser), **or**
+2. Download `BatchImageStudioPro.html` from the **[Latest Release](https://github.com/brouzb/batch-image-studio-pro/releases/latest)** and double-click it to run completely offline.
+
+## Privacy & Verification
+
+Every push to `main` and version tag runs [`.github/workflows/offline-audit.yml`](.github/workflows/offline-audit.yml) to verify zero external network dependencies and valid JavaScript syntax. See [`SECURITY.md`](SECURITY.md) for details.
+
+## License
+
+Released under the [MIT License](LICENSE).

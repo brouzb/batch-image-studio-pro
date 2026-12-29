@@ -19,26 +19,26 @@ jobs:
 
       - name: Verify 100% offline compliance & JS syntax
         run: |
-          node -e '
-            const fs = require("fs");
-            const html = fs.readFileSync("index.html", "utf8");
+          node <<'EOF'
+          const fs = require("fs");
+          const html = fs.readFileSync("index.html", "utf8");
 
-            if (!html.includes("<!DOCTYPE html>")) {
-              throw new Error("Missing DOCTYPE in index.html");
-            }
+          if (!html.includes("<!DOCTYPE html>")) {
+            throw new Error("Missing DOCTYPE in index.html");
+          }
 
-            const extScript = /<script[^>]+src\s*=\s*["'\'']https?:\/\//i;
-            const extStyle  = /<link[^>]+rel\s*=\s*["'\'']stylesheet["'\''][^>]+href\s*=\s*["'\'']https?:\/\//i;
-            if (extScript.test(html) || extStyle.test(html)) {
-              throw new Error("External network dependency detected in offline bundle.");
-            }
+          const extScript = /<script[^>]+src\s*=\s*["']https?:\/\//i;
+          const extStyle  = /<link[^>]+rel\s*=\s*["']stylesheet["'][^>]+href\s*=\s*["']https?:\/\//i;
+          if (extScript.test(html) || extStyle.test(html)) {
+            throw new Error("External network dependency detected in offline bundle.");
+          }
 
-            const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
-            if (scripts.length === 0) throw new Error("No inline script found.");
+          const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
+          if (scripts.length === 0) throw new Error("No inline script found.");
 
-            scripts.forEach((m, idx) => {
-              new Function(m[1]);
-              console.log(`Script block #${idx + 1}: syntax OK (${m[1].length} chars)`);
-            });
-            console.log("Offline & syntax audit passed.");
-          '
+          scripts.forEach((m, idx) => {
+            new Function(m[1]);
+            console.log(`Script block #${idx + 1}: syntax OK (${m[1].length} chars)`);
+          });
+          console.log("Offline & syntax audit passed.");
+          EOF
